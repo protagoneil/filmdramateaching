@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>以影解戲——從電影資源走進戲劇文本教學</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: PMingLiU, "MingLiU", "Noto Serif TC", serif;
+      background: #0f0f0f;
+      color: #f5e6b3;
+      line-height: 1.85;
+    }
+    .intro-screen {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: center;
+      padding: 28px; overflow: hidden;
+      background:
+        radial-gradient(circle at top, rgba(212, 175, 55, 0.12), transparent 34%),
+        linear-gradient(135deg, #050505, #121212 55%, #090909);
+      transition: opacity .6s ease, visibility .6s ease;
+    }
+    .intro-screen::before {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(rgba(0,0,0,0.14), rgba(0,0,0,0.58));
+      pointer-events: none; z-index: 1;
+    }
+    .intro-screen.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .poster-wall {
+      position: absolute; inset: 0; display: grid;
+      grid-template-columns: 1.1fr 0.95fr 1.15fr; gap: 12px; padding: 12px;
+    }
+    .poster-wall .frame { position: relative; overflow: hidden; border-radius: 8px; }
+    .poster-wall img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      filter: brightness(0.68) saturate(0.95); transform: scale(1.02);
+    }
+    .poster-wall .frame::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(rgba(0,0,0,0.08), rgba(0,0,0,0.28));
+    }
+    .hero-center {
+      position: relative; z-index: 2; text-align: center; padding: 24px 28px;
+      background: rgba(0,0,0,0.18); border: 1px solid rgba(255,255,255,0.14);
+      backdrop-filter: blur(3px); box-shadow: 0 12px 30px rgba(0,0,0,0.18);
+    }
+    .hero-title {
+      margin: 0; color: #fff; font-size: clamp(2.8rem, 7vw, 5.8rem);
+      letter-spacing: 0.12em; line-height: 1.1;
+    }
+    .hero-subtitle {
+      margin: 14px 0 0; color: rgba(255,255,255,0.92);
+      font-size: clamp(1rem, 2vw, 1.35rem); letter-spacing: 0.18em;
+    }
+    .hero-bottom {
+      position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%);
+      z-index: 2;
+    }
+    button, .btn { border: none; cursor: pointer; font-family: inherit; }
+    .enter-btn, .btn {
+      display: inline-block; padding: 14px 34px; border-radius: 999px;
+      text-decoration: none; background: linear-gradient(135deg, #c9a227, #f2d675);
+      color: #111; font-weight: bold; letter-spacing: .08em;
+      box-shadow: 0 8px 24px rgba(201,162,39,0.2); font-size: 1rem;
+    }
+    .btn { padding: 12px 20px; border-radius: 10px; margin-top: 18px; align-self: flex-start; }
+    .view {
+      min-height: 100vh; display: none; opacity: 0; transform: scale(1.01);
+      transition: opacity .25s ease, transform .25s ease;
+    }
+    .view.is-visible { display: block; opacity: 1; transform: scale(1); }
+    header {
+      background: linear-gradient(135deg, #111111, #1b1b1b); color: #d4af37;
+      padding: 56px 24px 40px; text-align: center;
+      border-bottom: 1px solid rgba(212,175,55,0.35);
+    }
+    .header-inner { max-width: 1120px; margin: 0 auto; position: relative; }
+    .back-btn {
+      position: absolute; left: 0; top: 0; width: 44px; height: 44px;
+      border-radius: 999px; background: rgba(255,255,255,0.08); color: #f3df98;
+      border: 1px solid rgba(243,223,152,0.35);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem;
+    }
+    .back-btn::after {
+      content: attr(data-label); position: absolute; left: 54px; top: 50%;
+      transform: translateY(-50%); font-size: .95rem; color: #f3df98; white-space: nowrap;
+      opacity: 0; transition: opacity .2s ease;
+    }
+    .back-btn:hover::after { opacity: 1; }
+    main { max-width: 1120px; margin: 32px auto; padding: 0 20px 48px; }
+    .module-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 24px; }
+    .sub-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 24px; }
+    .module-card, .content-card, .example-card {
+      background: #181818; border-radius: 18px; padding: 28px 24px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.28); border: 1px solid rgba(212,175,55,0.25);
+    }
+    .module-card { min-height: 260px; display: flex; flex-direction: column; justify-content: space-between; }
+    .module-card h2, .content-card h2, .example-card h3 {
+      margin: 0 0 14px; color: #f1d77b;
+    }
+    .module-card p, .content-card p { margin: 0; color: #eadca7; }
+    .content-wrap { max-width: 900px; margin: 0 auto; }
+    .content-card { padding: 34px 30px; }
+    .content-card h3 { color: #f1d77b; margin: 28px 0 12px; font-size: 1.25rem; }
+    .content-card p + p { margin-top: 16px; }
+    .reference-list { margin: 0; padding-left: 22px; color: #eadca7; }
+    .reference-list li + li { margin-top: 10px; }
+    .example-grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
+    .single-image, .example-card img {
+      width: 100%; border-radius: 12px; display: block; margin-bottom: 16px;
+    }
+    .dual-image { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+    .dual-image img { width: 100%; border-radius: 12px; display: block; }
+    .example-card ul { margin: 0; padding-left: 20px; color: #eadca7; }
+    .example-card li + li { margin-top: 8px; }
+    .caption { margin-top: 12px; color: #c8b06e; font-size: .95rem; }
+    .flowchart { display: grid; gap: 14px; margin-top: 24px; }
+    .flow-step { background: #181818; border: 1px solid rgba(212,175,55,0.25); border-radius: 16px; padding: 18px 20px; }
+    .flow-step h3 { margin: 0 0 8px; color: #f1d77b; font-size: 1.15rem; }
+    .flow-step p { margin: 0; color: #eadca7; }
+    .flow-arrow { text-align: center; color: #d4af37; font-size: 1.5rem; line-height: 1; }
+    footer { text-align: center; padding: 24px; color: #c8b06e; font-size: 14px; border-top: 1px solid rgba(212,175,55,0.2); }
+
+    .film-list {
+      display: grid;
+      gap: 22px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .film-card {
+      background: #181818;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    }
+
+    .poster-card-layout {
+      display: grid;
+      grid-template-columns: 170px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    .film-poster {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+      background: #0f0f0f;
+    }
+    .film-info {
+      min-width: 0;
+    }
+    @media (max-width: 720px) {
+      .poster-card-layout {
+        grid-template-columns: 1fr;
+      }
+      .film-poster {
+        max-width: 220px;
+      }
+    }
+
+    .film-card h2 {
+      margin: 0 0 10px;
+      color: #f1d77b;
+      font-size: 1.5rem;
+      line-height: 1.35;
+    }
+    .film-meta {
+      display: grid;
+      gap: 7px;
+      margin: 0 0 16px;
+      color: #eadca7;
+    }
+    .film-meta div {
+      border-bottom: 1px solid rgba(212, 175, 55, 0.12);
+      padding-bottom: 6px;
+    }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 16px;
+    }
+    .tag {
+      display: inline-block;
+      border: 1px solid rgba(242, 214, 117, 0.34);
+      color: #f3df98;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.92rem;
+      background: rgba(212, 175, 55, 0.08);
+    }
+    details.recommendation {
+      margin-top: 12px;
+      background: rgba(255,255,255,0.035);
+      border: 1px solid rgba(212, 175, 55, 0.16);
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: #eadca7;
+    }
+    details.recommendation summary {
+      cursor: pointer;
+      color: #f1d77b;
+      font-weight: bold;
+      letter-spacing: 0.04em;
+    }
+    details.recommendation p {
+      margin: 12px 0 0;
+      color: #eadca7;
+    }
+
+
+    @media (max-width: 900px) {
+      .hero-center { padding: 18px 16px; width: calc(100% - 40px); }
+      .hero-title { font-size: clamp(2.2rem, 11vw, 3.8rem); }
+      .hero-subtitle { font-size: .95rem; letter-spacing: .1em; }
+      .poster-wall { grid-template-columns: 1fr; grid-template-rows: repeat(3, 33.33vh); }
+      .module-grid, .sub-grid, .dual-image { grid-template-columns: 1fr; }
+      .back-btn { left: 12px; top: -8px; }
+      .back-btn::after { display: none; }
+      .content-card { padding: 24px 20px; }
+    }
+  
+    .activity-list {
+      display: grid;
+      gap: 18px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .activity-card {
+      background: #181818;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.24);
+      color: #eadca7;
+    }
+    .activity-card h2 {
+      margin: 0 0 8px;
+      color: #f1d77b;
+      font-size: 1.35rem;
+    }
+    .activity-card p {
+      margin: 0 0 12px;
+      line-height: 1.8;
+    }
+    .activity-card details {
+      background: rgba(255,255,255,0.035);
+      border: 1px solid rgba(212, 175, 55, 0.14);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-top: 10px;
+    }
+    .activity-card summary {
+      cursor: pointer;
+      color: #f1d77b;
+      font-weight: bold;
+      letter-spacing: 0.04em;
+    }
+    .activity-card ul {
+      margin: 10px 0 0 1.2em;
+      padding: 0;
+      line-height: 1.75;
+    }
+
+  
+    .principle-list {
+      display: grid;
+      gap: 18px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .principle-card {
+      background: #181818;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.24);
+      color: #eadca7;
+    }
+    .principle-card h2 {
+      margin: 0 0 8px;
+      color: #f1d77b;
+      font-size: 1.35rem;
+    }
+    .principle-card p {
+      margin: 0 0 12px;
+      line-height: 1.8;
+    }
+    .principle-card details {
+      background: rgba(255,255,255,0.035);
+      border: 1px solid rgba(212, 175, 55, 0.14);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-top: 10px;
+    }
+    .principle-card summary {
+      cursor: pointer;
+      color: #f1d77b;
+      font-weight: bold;
+      letter-spacing: 0.04em;
+    }
+    .principle-card .principle-note {
+      margin-top: 10px;
+      color: #eadca7;
+    }
+  </style>
+</head>
+<body>
+  <section class="intro-screen" id="introScreen">
+    <div class="poster-wall">
+      <div class="frame"><img src="cover_new_3.jpg" alt=""></div>
+      <div class="frame"><img src="IMG_7978.jpeg" alt=""></div>
+      <div class="frame"><img src="cover_new_2.jpeg" alt=""></div>
+    </div>
+    <div class="hero-center">
+      <h1 class="hero-title">以影解戲</h1>
+      <p class="hero-subtitle">從電影資源走進戲劇文本教學</p>
+    </div>
+    <div class="hero-bottom"><button class="enter-btn" id="enterBtn" type="button">點擊進入</button></div>
+  </section>
+
+  <div class="view" id="mainView">
+    <header><div class="header-inner"><button class="back-btn" id="backToCover" data-label="返回封面" type="button">←</button><h1>以影解戲——從電影資源走進戲劇文本教學</h1></div></header>
+    <main><section class="module-grid">
+      <article class="module-card"><div><h2>理論視野</h2><p>從多模態、文學教學與文本互讀等角度出發，建立電影資源進入戲劇文本教學的理論基礎。</p></div><button class="btn" id="openTheoryView" type="button">點擊進入</button></article>
+      <article class="module-card"><div><h2>影像語言</h2><p>從拉片的角度進入電影分析，聚焦鏡頭、構圖、聲音與色彩等影像表達方式。</p></div><button class="btn" id="openImageLanguage" type="button">點擊進入</button></article>
+      <article class="module-card"><div><h2>一種關注</h2><p>選取具有教學價值的電影片段，結合人物關係、敘事衝突與文本主題，形成可使用的課堂資源。</p></div><button class="btn" id="openClassicClipsView" type="button">點擊進入</button></article>
+    </section></main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  <div class="view" id="theoryView">
+    <header><div class="header-inner"><button class="back-btn" id="backTheoryToMain" data-label="返回上一頁" type="button">←</button><h1>理論視野</h1></div></header>
+    <main><section class="sub-grid">
+      <article class="module-card"><div><h2>多模態理論</h2><p>從文字、圖像、聲音、動作與空間等多種符號資源出發，理解意義如何在不同模態之間被共同建構。</p></div><button class="btn" id="openMultimodalView" type="button">點擊進入</button></article>
+      <article class="module-card"><div><h2>電影與文學教學</h2><p>探討電影片段如何作為文學教學資源，幫助學生建立情境理解、媒介比較與文本分析能力。</p></div><button class="btn" id="openFilmLiteratureView" type="button">點擊進入</button></article>
+      <article class="module-card"><div><h2>戲劇文本教學</h2><p>聚焦戲劇文本的基本特徵、閱讀重點與教學目標，說明戲劇教學與其他文類教學的差異。</p></div><button class="btn" id="openDramaTeachingView" type="button">點擊進入</button></article>
+      <article class="module-card"><div><h2>文本與影像互讀</h2><p>從比較閱讀的角度出發，思考文字如何轉化為影像，以及影像如何反過來幫助理解文本。</p></div><button class="btn" id="openTextImageView" type="button">點擊進入</button></article>
+    </section></main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  <div class="view" id="multimodalView"><header><div class="header-inner"><button class="back-btn" id="backMultimodalToTheory" data-label="返回上一頁" type="button">←</button><h1>多模態理論</h1></div></header><main><div class="content-wrap"><article class="content-card"><p>多模態理論認為，意義的生成並不只依賴文字，而是經常由圖像、聲音、動作、空間、色彩等多種符號資源共同完成。Kress（2000）指出，在當代傳播情境中，語言已不再是唯一的意義載體；若只關注文字本身，往往不足以完整理解文本所傳達的訊息。Jewitt（2008）亦進一步說明，當代的識讀實踐早已超出單一語言文字的範圍，學校中的閱讀與表達活動需要從多模態的角度重新理解。</p><p>對戲劇文本教學而言，這一理論特別具有啟發性。戲劇本身就不只是文字閱讀，還涉及人物動作、場景調度、聲音效果、對白節奏與表演方式等多重元素。因此，當教師在課堂中適當引入電影資源時，學生不僅是在「看故事」，也能透過鏡頭、構圖、聲音與色彩等層面，更具體地理解戲劇中的情境、人物關係與情感氛圍。</p><p>Bezemer 與 Kress（2016）指出，多模態研究所關注的，正是人如何在不同模態之間進行意義建構與交流。從這個角度來看，電影資源之所以能成為戲劇文本教學中的有效支架，正是因為它提供了一條從文字進入視覺、聽覺與空間經驗的通道。Serafini（2015）也提出，將視覺與多模態識讀帶入課堂，有助於教師把理論轉化為具體而可操作的教學實踐。</p><p>因此，從多模態理論出發，電影並不是對文字的替代，而是一種能夠與文字互補的教學媒介。它的價值不在於取代學生對戲劇文本的閱讀，而在於幫助學生以更立體的方式進入文本，理解戲劇如何通過多種符號資源共同建構意義。</p><h3>參考文獻</h3><ol class="reference-list"><li>Bezemer, J., &amp; Kress, G. (2016). <em>Multimodality, learning and communication: A social semiotic frame</em>. Routledge.</li><li>Jewitt, C. (2008). Multimodality and literacy in school classrooms. <em>Review of Research in Education, 32</em>(1), 241–267.</li><li>Kress, G. (2000). Multimodality: Challenges to thinking about language. <em>TESOL Quarterly, 34</em>(2), 337–340.</li><li>Serafini, F. (2015). Multimodal literacy: From theories to practices. <em>Language Arts, 92</em>(6), 412–423.</li></ol></article></div></main><footer>© 2026 以影解戲</footer></div>
+
+  <div class="view" id="filmLiteratureView"><header><div class="header-inner"><button class="back-btn" id="backFilmLiteratureToTheory" data-label="返回上一頁" type="button">←</button><h1>電影與文學教學</h1></div></header><main><div class="content-wrap"><article class="content-card"><p>電影作為一種視聽敘事媒介，與文學同樣關注人物、情節、場景與主題，因此具有進入文學課堂的潛力。將電影資源引入文學教學，並不是要取代學生對文字的閱讀，而是希望透過影像幫助學生更快進入情境，建立對文本的初步理解，並進一步思考不同媒介如何表達相似的內容。</p><p>文學主要依靠語言與想像來建構世界，而電影則更多透過鏡頭、構圖、聲音、節奏與表演來呈現故事。正因如此，電影在文學教學中的價值，不只在於把故事「看見」，更在於讓學生比較文字與影像之間的差異，理解同樣的人物、情感或衝突，如何在不同媒介中被重新組織與表達。</p><p>在課堂實踐中，電影資源可以有幾種較常見的用法。它可以作為單元導入，幫助學生快速進入文本情境；也可以作為分析材料，讓學生比較文學文本與影像文本在人物塑造、氛圍營造和主題呈現上的不同。此外，教師也可以將電影片段作為課堂討論或寫作活動的起點，引導學生進一步進行比較、改寫或表演等任務。Serafini（2015）指出，多模態文本進入課堂的重要意義之一，正是在於幫助教師把理論轉化為可操作的教學實踐。</p><p>不過，在使用電影資源時，也需要保持適度的教學判斷。電影不能替代學生對原文本的閱讀，改編版本與原作之間也往往存在差異，因此教師仍需要有意識地引導學生回到文字本身。相較於播放整部電影，選擇與教學目標最相關的關鍵片段，通常更能兼顧課堂時間與分析焦點。從這個角度來看，電影更適合作為一種理解文本、比較媒介與延伸討論的支架，而不是文學教學的最終目的。</p><h3>參考文獻</h3><ol class="reference-list"><li>Serafini, F. (2015). Multimodal literacy: From theories to practices. <em>Language Arts, 92</em>(6), 412–423.</li><li>Vetrie, M. (2004). Using film to increase literacy skills. <em>English Journal, 93</em>(3), 39–45.</li></ol></article></div></main><footer>© 2026 以影解戲</footer></div>
+
+  <div class="view" id="dramaTeachingView"><header><div class="header-inner"><button class="back-btn" id="backDramaTeachingToTheory" data-label="返回上一頁" type="button">←</button><h1>戲劇文本教學</h1></div></header><main><div class="content-wrap"><article class="content-card"><p>戲劇文本教學的重點，並不只是讓學生知道故事發生了什麼，而是幫助他們理解戲劇如何通過對白、人物動作、場景說明與舞台提示來建構情節、塑造人物並推進衝突。與一般敘事文本相比，戲劇文本更強調語言、行動與場面之間的配合，因此教學不應只停留在情節概括，也需要讓學生注意文本的表達方式與舞台性（Göthberg et al., 2018）。</p><p>在課堂中，戲劇文本教學也特別適合結合朗讀、角色分析與課堂對話等方式進行。學生不只是閱讀文字，還需要思考：這句對白應該如何說出來？人物在說話時可能有什麼動作、神態與情緒？當文本被放回表演情境時，學生對人物關係與衝突發展的理解往往會更加具體。Speers（2020）也指出，讓學生透過對話與討論進入戲劇，能有效提升他們對文本與表演之間關係的理解。</p><p>因此，戲劇文本教學既是文學閱讀的一部分，也與表演、聲音、空間和互動密切相關。它要求學生同時進入語言理解與舞台想像之中，從而以更立體的方式閱讀文本。從這個角度來看，在戲劇教學中引入影像與多模態資源，並不是偏離文本，而是幫助學生更有效地進入文本。</p><h3>參考文獻</h3><ol class="reference-list"><li>Göthberg, M., Björck, C., &amp; Mäkitalo, Å. (2018). From drama text to stage text: Transitions of text understanding in a student theatre production. <em>Mind, Culture, and Activity, 25</em>(3), 247–262.</li><li>Speers, C. (2020). How can teachers effectively use student dialogue to drive engagement with ancient drama? An analysis of a Year 12 Classical Civilisation class studying Aristophanes’ <em>Frogs</em>. <em>Journal of Classics Teaching, 21</em>(41), 19–32.</li></ol></article></div></main><footer>© 2026 以影解戲</footer></div>
+
+  <div class="view" id="textImageView"><header><div class="header-inner"><button class="back-btn" id="backTextImageToTheory" data-label="返回上一頁" type="button">←</button><h1>文本與影像互讀</h1></div></header><main><div class="content-wrap"><article class="content-card"><p>文本與影像互讀，強調的並不是單純把文字「翻譯」成畫面，而是把文本與影像放在同一個閱讀框架中加以比較。Hutcheon（2013）指出，改編本身就是一種再創作與再詮釋的過程，不同媒介在轉換時，往往會因表達手段的不同而產生新的意義。因此，在戲劇文本教學中，將文字與影像放在一起閱讀，不只是幫助學生理解情節，更重要的是引導他們思考：同樣的人物、衝突與主題，如何在不同媒介中被重新呈現。</p><p>從這個角度來看，文本與影像互讀的核心，在於比較兩者的表達方式。文字主要依靠語言來建構人物心理、敘事節奏與情境想像；而影像則更多透過鏡頭、構圖、聲音、剪輯與表演來傳達意義。Bluestone（2003）早已指出，文學與電影在媒介形式上具有根本差異，因此改編不應只以「忠於原著」來衡量。Stam（2000）也進一步批評以「忠實」與否作為唯一標準的改編觀，認為文本與影像之間更值得關注的是對話關係，而不是簡單的對應關係。</p><p>在教學實踐中，文本與影像互讀可以幫助學生從不同層面理解戲劇文本。例如，教師可以引導學生比較文本中的人物形象如何在影像中被重新塑造，場景氛圍如何由文字描寫轉化為光影與色彩，對白在影像中又如何因語氣、停頓與表演而產生新的效果。這種互讀方式不僅能深化學生對文本的理解，也能提升他們對不同媒介表達方式的敏感度。從這個意義上說，影像不是文本的附屬說明，而是一個可以與文本共同進入課堂、共同被分析的閱讀對象。</p><h3>參考文獻</h3><ol class="reference-list"><li>Bluestone, G. (2003). <em>Novels into film</em>. Johns Hopkins University Press. (Original work published 1957)</li><li>Hutcheon, L. (2013). <em>A theory of adaptation</em> (2nd ed.). Routledge.</li><li>Stam, R. (2000). Beyond fidelity: The dialogics of adaptation. In J. Naremore (Ed.), <em>Film adaptation</em> (pp. 54–76). Rutgers University Press.</li></ol></article></div></main><footer>© 2026 以影解戲</footer></div>
+
+  <div class="view" id="imageLanguageView"><header><div class="header-inner"><button class="back-btn" id="backToMain" data-label="返回上一頁" type="button">←</button><h1>影像語言</h1></div></header><main><section class="sub-grid"><article class="module-card"><div><h2>鏡頭與視角</h2><p>從景別、機位與運鏡方式出發，觀察觀眾如何被帶入人物、事件與情緒之中。</p></div><button class="btn" id="openCameraView" type="button">點擊進入</button></article><article class="module-card"><div><h2>構圖與空間</h2><p>分析人物站位、畫面重心與空間安排，理解權力關係、距離感與場面調度。</p></div><button class="btn" id="openCompositionView" type="button">點擊進入</button></article><article class="module-card"><div><h2>聲音與節奏</h2><p>結合對白、停頓、環境音與剪輯節奏，捕捉影像中的張力、呼吸與情緒推進。</p></div><button class="btn" id="openSoundRhythmView" type="button">點擊進入</button></article><article class="module-card"><div><h2>色彩與氛圍</h2><p>從冷暖色調、光影層次與整體氛圍切入，理解影像如何塑造場景基調與人物情感。</p></div><button class="btn" id="openColorMoodView" type="button">點擊進入</button></article></section></main><footer>© 2026 以影解戲</footer></div>
+
+  <div class="view" id="cameraView"><header><div class="header-inner"><button class="back-btn" id="backCameraToImageLanguage" data-label="返回上一頁" type="button">←</button><h1>鏡頭與視角</h1></div></header><main><section class="sub-grid"><article class="module-card"><div><h2>鏡頭距離與人物呈現</h2><p>從遠景、全景、中景、近景與特寫出發，理解鏡頭距離如何改變人物的可見性與觀眾的心理距離。</p></div><button class="btn" id="openCameraDistanceView" type="button">點擊進入</button></article><article class="module-card"><div><h2>不同視角的觀看方式</h2><p>比較主觀視角、客觀視角與不同機位安排，思考觀眾如何被放置在不同的觀看位置之中。</p></div><button class="btn" id="openViewpointView" type="button">點擊進入</button></article><article class="module-card"><div><h2>鏡頭如何影響情緒與關係</h2><p>從鏡頭選擇與視角變化切入，觀察人物之間的親疏、壓迫、凝視與情緒張力如何被建立。</p></div><button class="btn" id="openEmotionRelationView" type="button">點擊進入</button></article><article class="module-card"><div><h2>從鏡頭進入戲劇文本教學</h2><p>把鏡頭語言轉化為課堂分析入口，連結人物關係、衝突推進與戲劇文本中的表達方式。</p></div><button class="btn" id="openCameraTeachingView" type="button">點擊進入</button></article></section></main><footer>© 2026 以影解戲</footer></div>
+
+  <div class="view" id="cameraDistanceView"><header><div class="header-inner"><button class="back-btn" id="backCameraDistanceToCamera" data-label="返回上一頁" type="button">←</button><h1>鏡頭距離與人物呈現</h1></div></header><main><div class="content-wrap"><section class="example-grid"><article class="example-card"><img class="single-image" src="camera_long.jpg" alt=""><h3>遠景</h3><ul><li>遠景更強調人物與空間之間的關係，人物在畫面中的比例通常較小。</li><li>這張劇照中，人物被放置在更大的場景之中，觀眾首先感受到的是空間、距離與人物所處的環境。</li><li>遠景常用來建立場景，也能表現人物的孤立感、處境或與外部世界的距離。</li></ul><p class="caption">劇照出處：約阿希姆·提爾《情感價值》（2025）</p></article><article class="example-card"><img class="single-image" src="camera_mid.jpg" alt=""><h3>中景</h3><ul><li>中景通常兼顧人物與環境，讓觀眾同時看到角色的動作、站位與互動關係。</li><li>這張劇照中，兩個人物都清楚出現在畫面中，觀眾能直接注意到他們之間的對峙與交流。</li><li>相較於特寫，中景較少強調單一人物的內心細節，而更適合呈現人物之間的關係張力。</li></ul><p class="caption">劇照出處：約阿希姆·提爾《情感價值》（2025）</p></article><article class="example-card"><img class="single-image" src="camera_close.jpg" alt=""><h3>特寫</h3><ul><li>特寫會把鏡頭拉近到人物的臉部或局部細節，讓觀眾更直接地感受到情緒變化。</li><li>這張劇照將畫面集中在人物表情上，背景被弱化，注意力自然落在她當下的神情與心理狀態。</li><li>在教學中，特寫常適合用來分析人物情緒、內心壓力與潛台詞。</li></ul><p class="caption">劇照出處：約阿希姆·提爾《情感價值》（2025）</p></article></section></div></main><footer>© 2026 以影解戲</footer></div>
+
+  <div class="view" id="viewpointView"><header><div class="header-inner"><button class="back-btn" id="backViewpointToCamera" data-label="返回上一頁" type="button">←</button><h1>不同視角的觀看方式</h1></div></header><main><div class="content-wrap"><section class="example-grid"><article class="example-card"><img class="single-image" src="view_objective.jpg" alt=""><h3>客觀視角</h3><ul><li>客觀視角像旁觀者一樣，從外部觀看人物與事件。</li><li>這張劇照中，觀眾並不是站在任何一個角色的眼睛裡，而是從較高的位置看見人物與周圍空間。</li><li>這種拍法能同時呈現人物、位置與環境，讓觀眾更清楚地理解場面關係與人物處境。</li></ul><p class="caption">劇照出處：趙婷《哈姆奈特》（2025）</p></article><article class="example-card"><div class="dual-image"><img src="view_subjective_1.jpg" alt=""><img src="view_subjective_2.jpg" alt=""></div><h3>主觀視角</h3><ul><li>主觀視角會把觀眾帶入角色的觀看位置，讓我們暫時從角色所見的角度感受畫面。</li><li>第一張劇照先交代人物躺下的狀態，第二張隨即切換到她所看到的天空，形成由人物到「所見之物」的連接。</li><li>這樣的視角安排能加強代入感，也更容易讓觀眾感受到角色當下的身體狀態與情緒經驗。</li></ul><p class="caption">劇照出處：趙婷《哈姆奈特》（2025）</p></article></section></div></main><footer>© 2026 以影解戲</footer></div>
+
+  <div class="view" id="emotionRelationView"><header><div class="header-inner"><button class="back-btn" id="backEmotionRelationToCamera" data-label="返回上一頁" type="button">←</button><h1>鏡頭如何影響情緒與關係</h1></div></header><main><div class="content-wrap"><article class="content-card"><p>鏡頭不只是用來呈現人物與事件，它同時也會影響觀眾如何感受人物之間的關係，以及如何理解畫面的情緒氛圍。不同的鏡頭安排，會改變觀眾與人物之間的心理距離，也會影響畫面的情緒強度。當鏡頭保持在較完整的中景時，觀眾較容易先看到人物之間的站位、距離與互動方式；而當畫面切換為人物特寫時，注意力便會集中到個別角色的表情、沉默與瞬間情緒上。由此可見，鏡頭不只是技術上的選擇，也是一種敘事方式，它會提示觀眾：此刻應該更注意哪一個人物、哪一種情緒，以及人物之間正處於什麼樣的關係之中。</p><p>從戲劇文本教學的角度來看，這樣的鏡頭變化能幫助學生更具體地理解人物關係、衝突推進與情緒層次。特別是在關係複雜的場景中，鏡頭由整體畫面推進到人物特寫，往往會把原本外部可見的互動，進一步轉化為內在可感的情緒對峙。因此，分析鏡頭安排，也是在分析人物如何被呈現、關係如何被塑造，以及情緒如何一步步被建立出來。</p></article><section class="example-grid" style="margin-top:24px;"><article class="example-card"><img class="single-image" src="emotion_relation_1.jpg" alt=""><h3>例子一：中景先建立父女關係</h3><ul><li>第一張劇照以中景呈現父女二人對坐於同一空間之中，觀眾首先注意到的是他們之間的距離、位置與沉默感。</li><li>這個鏡頭沒有立刻把焦點放在單一人物的表情，而是先讓觀眾看見整體關係：兩人雖然面對面而坐，卻帶有明顯的疏離與緊張。</li><li>中景在這裡的作用，是先建立場面與人物關係，讓情緒以較克制的方式出現。</li></ul><p class="caption">劇照出處：約阿希姆·提爾《情感價值》（2025）</p></article><article class="example-card"><img class="single-image" src="emotion_relation_2.jpg" alt=""><h3>例子二：切向女兒特寫，情緒開始集中</h3><ul><li>當鏡頭切換到女兒的特寫時，畫面的重心便從「兩人之間的關係」轉向她個人的神情與情緒狀態。</li><li>觀眾更容易注意到她的眼神、猶豫與壓抑，從而感受到她在這段父女對話中的情緒壓力。</li><li>特寫縮短了觀眾與人物之間的心理距離，使原本較外部的對坐場面，開始轉化為更直接的內在感受。</li></ul><p class="caption">劇照出處：約阿希姆·提爾《情感價值》（2025）</p></article><article class="example-card"><img class="single-image" src="emotion_relation_3.jpg" alt=""><h3>例子三：再切到父親特寫，關係張力被進一步推高</h3><ul><li>第三張劇照再切向父親的特寫，觀眾的理解重心也隨之改變，開始更靠近他的沉默、壓力與內在情緒。</li><li>這種由中景到雙方特寫的安排，使父女關係不再只是外部可見的對坐，而逐漸變成一場雙方情緒都被放大的內在對峙。</li><li>透過這組鏡頭的連續切換，影片一步步把人物關係從空間上的距離，轉化為情緒上的張力。</li></ul><p class="caption">劇照出處：約阿希姆·提爾《情感價值》（2025）</p></article></section></div></main><footer>© 2026 以影解戲</footer></div>
+
+  <div class="view" id="cameraTeachingView"><header><div class="header-inner"><button class="back-btn" id="backCameraTeachingToCamera" data-label="返回上一頁" type="button">←</button><h1>從鏡頭進入戲劇文本教學</h1></div></header><main><div class="content-wrap"><article class="content-card"><p>鏡頭分析的意義，不只是幫助學生理解電影語言本身，更重要的是為戲劇文本閱讀提供一個更具體的入口。當學生開始注意鏡頭距離、視角變化與畫面重心時，他們其實也在學習如何理解人物關係、情緒強度與場面安排。這些觀察可以進一步帶回戲劇文本之中，例如思考：如果這一段對白被拍成特寫，觀眾會更注意哪一種情緒？如果某個場景以遠景呈現，人物與空間之間的關係又會如何改變？透過這樣的轉換，學生不只是停留在「看電影」，而是能逐步把影像中的觀看經驗轉化為對戲劇文本中人物、衝突與舞台提示的理解。</p><p>從教學上來看，鏡頭可以成為一種橋樑，幫助學生從可見的畫面出發，重新回到文字，思考戲劇如何通過語言、動作與場景來塑造人物與推進情節。這樣的分析不會削弱文本閱讀，反而能讓學生更具體地理解戲劇中的舞台性、人物關係與情緒層次。</p><div class="flowchart"><div class="flow-step"><h3>第一步：先觀察鏡頭安排</h3><p>教師可先引導學生辨認片段中使用的是中景、特寫還是遠景，並觀察鏡頭先讓我們看到的是人物關係、個別情緒，還是整體空間。</p></div><div class="flow-arrow">↓</div><div class="flow-step"><h3>第二步：再思考情緒與關係如何被建立</h3><p>例如，在一場兩人對話的場景中，如果影片先用中景呈現兩個人物同處一個空間，觀眾首先感受到的通常是他們之間的距離、位置與整體關係；當鏡頭再切換到其中一人的特寫時，注意力就會集中到他的表情、停頓與情緒變化上。</p></div><div class="flow-arrow">↓</div><div class="flow-step"><h3>第三步：把鏡頭觀察帶回戲劇文本</h3><p>這時教師可以進一步引導學生思考：如果把這一段放回戲劇文本，哪些對白、哪些動作提示，對應了這種情緒的推進？又或者，為什麼原本在整體畫面中的關係，會在特寫之後變得更加緊張？</p></div><div class="flow-arrow">↓</div><div class="flow-step"><h3>第四步：從空間與場面理解舞台性</h3><p>又例如，當影片以遠景呈現一個人物獨自站在空間中的狀態時，觀眾往往先感受到的是人物的處境，而不只是他的個人情緒。教師便可以藉此追問：在戲劇文本中，哪些場景說明、舞台提示或人物位置，也在傳達類似的孤立感、壓迫感或疏離感？</p></div><div class="flow-arrow">↓</div><div class="flow-step"><h3>第五步：回到文本中的人物、衝突與舞台提示</h3><p>透過這樣的比較，學生會更容易明白：鏡頭中的距離、視角與空間安排，其實都可以幫助我們重新理解戲劇文本中的人物、關係與衝突。鏡頭因此可以成為一種橋樑，把抽象的文字經驗轉化為更可見、可感、也更容易討論的教學入口。</p></div></div></article></div></main><footer>© 2026 以影解戲</footer></div>
+
+  <div class="view" id="compositionView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backCompositionToImageLanguage" data-label="返回上一頁" type="button">←</button>
+        <h1>構圖與空間</h1>
+      </div>
+    </header>
+    <main>
+      <section class="sub-grid">
+        <article class="module-card">
+          <div>
+            <h2>人物站位與畫面關係</h2>
+            <p>從人物在畫面中的位置、距離與彼此關係出發，觀察親疏、對立與權力差異如何被視覺化。</p>
+          </div>
+          <button class="btn" id="openStandingRelationView" type="button">點擊進入</button>
+        </article>
+        <article class="module-card">
+          <div>
+            <h2>畫面重心與視線引導</h2>
+            <p>分析畫面最先吸引觀眾注意的是什麼，並思考構圖如何把視線引向特定人物、物件或情緒焦點。</p>
+          </div>
+          <button class="btn" id="openCompositionFocusView" type="button">點擊進入</button>
+        </article>
+        <article class="module-card">
+          <div>
+            <h2>空間層次與人物處境</h2>
+            <p>從前景、中景、背景與場景深度切入，理解人物如何被放置在空間之中，以及空間如何塑造處境感。</p>
+          </div>
+          <button class="btn" id="openSpaceLayersView" type="button">點擊進入</button>
+        </article>
+        <article class="module-card">
+          <div>
+            <h2>從構圖與空間進入戲劇文本教學</h2>
+            <p>把構圖與空間觀察轉化為課堂分析入口，連結人物站位、場景說明與戲劇中的舞台性表達。</p>
+          </div>
+          <button class="btn" id="openCompositionTeachingView" type="button">點擊進入</button>
+        </article>
+      </section>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="standingRelationView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backStandingRelationToComposition" data-label="返回上一頁" type="button">←</button>
+        <h1>人物站位與畫面關係</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <p>人物在畫面中的站位，不只是視覺上的安排，也常常直接影響觀眾如何理解人物之間的關係。誰靠近誰，誰遠離誰，誰站在畫面中心，誰被放在邊緣，這些位置變化都會在無形中傳達親疏、對立、壓迫、疏離或權力差異。有時，人物被安排在同一畫面中，看起來距離很近，但身體方向、視線位置或中間的阻隔卻可能提示他們在情感上並不親近；也有時，人物雖然分處畫面兩端，卻因彼此的對視或呼應而形成一種緊張而明確的關係。由此可見，站位並不只是「人站在哪裡」，而是在幫助觀眾理解：人物之間是什麼關係，這種關係處於穩定、對抗，還是正在變化之中。</p>
+
+          <p>從教學角度來看，人物站位是進入戲劇文本分析的一個重要入口。因為戲劇本身就非常重視人物之間的場面關係，很多時候，對話的意味並不只來自語言本身，也來自人物如何上場、如何面對彼此、如何靠近或遠離。教師可以借助電影中的站位安排，引導學生回到戲劇文本中思考：如果兩個人物在台上面對面站立，和一人背對另一人說話，情緒上會有什麼不同？如果某個人物始終被放在邊緣位置，這是否也暗示了他在關係中的處境？透過這樣的觀察，學生會更容易理解戲劇中的人物關係並不是抽象的，而是可以通過空間和位置被具體表現出來的。</p>
+        </article>
+
+        <section class="example-grid" style="margin-top: 24px;">
+          <article class="example-card">
+            <img class="single-image" src="standing_relation.jpg" alt="人物站位與畫面關係劇照示例">
+            <h3>例子說明</h3>
+            <ul>
+              <li>這張劇照中，兩個人物站在同一空間裡，看似距離不遠，但彼此之間仍有明顯的情感距離。</li>
+              <li>女方身體朝向對方，像是在試圖接近或展開交流；男方則低頭、手插口袋，呈現出較封閉與退縮的姿態。</li>
+              <li>中間的牆也將男女主角分隔開，進一步強化了兩人之間的阻隔感與疏離感。</li>
+              <li>因此，人物站位與身體朝向在這裡不只是畫面安排，也在暗示兩人之間的不對等、猶豫與關係張力。</li>
+            </ul>
+            <p class="caption">劇照出處：肯尼斯·羅納根《海邊的曼徹斯特》（2016）</p>
+          </article>
+        </section>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="compositionFocusView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backCompositionFocusToComposition" data-label="返回上一頁" type="button">←</button>
+        <h1>畫面重心與視線引導</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <p>畫面重心，指的是觀眾進入一個鏡頭時，最先注意到的視覺焦點。這個焦點可能是一個人物、一個物件、一束光線，也可能是畫面中最明亮、最突出的區域。所謂視線引導，則是指導演如何透過人物位置、光線、色彩、線條、前後景安排或構圖結構，把觀眾的注意力自然地引向某個特定位置。換句話說，構圖不只是安排畫面中的元素，更是在提示觀眾：此刻最值得注意的是什麼。</p>
+
+          <p>在人物關係或戲劇衝突明顯的場景中，畫面重心往往能直接影響觀眾對情緒與關係的理解。當某個人物被放在畫面中心、光線最明亮的位置，或成為視線匯聚之處時，觀眾通常會優先注意到他；相反地，如果某個人物被放在畫面邊緣、陰影之中，或被其他物件部分遮擋，這也可能暗示他在場景中的處境、被忽略的狀態，或某種不穩定的情緒。由此可見，畫面重心不只是形式上的安排，也與敘事重點和人物關係密切相關。</p>
+
+          <p>從教學角度來看，畫面重心與視線引導是一個很適合帶回戲劇文本閱讀的入口。教師可以引導學生思考：這個場景中，觀眾為什麼會先注意到某個人物或物件？如果改變人物的位置，或讓另一個角色成為畫面重心，場景的感受會有什麼不同？透過這樣的提問，學生不只能理解電影如何組織觀看，也能進一步回到戲劇文本中思考：在一場戲裡，哪一個人物是場面的焦點？哪一句對白、哪一個動作、哪一個舞台位置，正在引導觀眾的注意力？從這個角度來說，分析畫面重心，也是在分析戲劇中的焦點如何被建立。</p>
+        </article>
+
+        <section class="example-grid" style="margin-top: 24px;">
+          <article class="example-card">
+            <img class="single-image" src="composition_focus.jpg" alt="畫面重心與視線引導劇照示例">
+            <h3>例子說明</h3>
+            <ul>
+              <li>這張劇照中，觀眾進入畫面時，最先注意到的通常是前景懸掛的襪子。</li>
+              <li>這個物件位於畫面較突出的區域，形狀清晰，與背景形成明顯對比，因此自然成為畫面重心。</li>
+              <li>當視線先被引向前景物件後，觀眾才會進一步注意到窗外的街景與人物活動。</li>
+              <li>這種視線安排說明，畫面重心不一定只落在人物身上，也可以透過物件來提示生活環境、空間狀態與人物處境。</li>
+            </ul>
+            <p class="caption">劇照出處：奉俊昊《寄生蟲》（2019）</p>
+          </article>
+        </section>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="spaceLayersView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backSpaceLayersToComposition" data-label="返回上一頁" type="button">←</button>
+        <h1>空間層次與人物處境</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <p>空間層次，指的是畫面中前景、中景與背景之間的安排方式，以及人物如何被放置在這些層次之中。當觀眾觀看一個鏡頭時，不只是看到人物本身，也同時在感受人物與周圍空間之間的關係。人物是被置於寬闊的場景之中，還是被擠壓在狹小、封閉的空間裡；是處於畫面的中心，還是被前景、背景或周圍物件所包圍，這些都會直接影響我們對人物處境的理解。由此可見，空間不只是背景，而是塑造人物情緒、關係與命運感的重要部分。</p>
+
+          <p>在電影中，前景、中景與背景的安排常常能形成不同的空間感受。前景中的物件可能遮擋人物，也可能強化壓迫感與侷促感；背景則不只是用來交代場景，有時也會暗示人物所處的社會位置、生活環境或情緒基調。當人物被放在層次分明的空間之中時，觀眾往往會同時感受到人物與環境的距離，以及人物在這個空間中是被接納、被困住，還是被邊緣化。換句話說，空間層次不只是構圖問題，也是在提示觀眾：這個人物正處於什麼樣的情境之中。</p>
+
+          <p>從教學角度來看，空間層次與人物處境是一個很適合帶回戲劇文本閱讀的入口。因為戲劇中的場景說明、舞台提示與人物位置，同樣也在塑造空間感。教師可以引導學生思考：在這個場景中，人物為什麼會顯得如此孤立？是因為語言本身，還是因為他在空間中的位置被強化了？如果把人物放在不同的舞台區域，或讓場景變得更開闊／更封閉，觀眾對這場戲的感受又會有什麼不同？透過這樣的觀察，學生可以更具體地理解，戲劇中的空間並不是中性的，而是和人物處境、情緒張力與場面意義緊密相連的。</p>
+        </article>
+
+        <section class="example-grid" style="margin-top: 24px;">
+          <article class="example-card">
+            <img class="single-image" src="space_layers_example.jpg" alt="空間層次與人物處境劇照示例">
+            <h3>例子說明</h3>
+            <ul>
+              <li>這張劇照中，兩個人物被放置在一個非常狹小而封閉的空間裡，觀眾首先感受到的是環境帶來的侷促感。</li>
+              <li>人物幾乎與周圍的牆面、馬桶與雜物緊貼在一起，活動空間十分有限，這使他們看起來像是被空間壓住。</li>
+              <li>前景、中景與背景雖然都集中在狹小範圍內，卻共同形成了一種封閉而擁擠的空間層次。</li>
+              <li>因此，這個場景中的空間不只是背景，也在直接提示人物的生活處境與被限制的狀態。</li>
+            </ul>
+            <p class="caption">劇照出處：奉俊昊《寄生蟲》（2019）</p>
+          </article>
+        </section>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="compositionTeachingView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backCompositionTeachingToComposition" data-label="返回上一頁" type="button">←</button>
+        <h1>從構圖與空間進入戲劇文本教學</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <p>構圖與空間分析的意義，不只是幫助學生理解電影畫面如何被安排，更重要的是為戲劇文本閱讀提供一個更具體的入口。當學生開始注意人物站位、畫面重心與空間層次時，他們其實也在學習如何理解人物關係、場面焦點與情境壓力。這些觀察可以進一步帶回戲劇文本之中，例如思考：為什麼某個人物總是被放在畫面邊緣？為什麼某一場戲要讓兩個人物彼此隔開？如果一個人物被置於狹小、封閉的空間裡，觀眾感受到的壓迫感，又對應到戲劇文本中的哪些場景說明、舞台提示與人物關係？透過這樣的轉換，學生不只是停留在「看畫面」，而是能逐步把視覺空間中的觀看經驗，轉化為對戲劇文本中人物、衝突與舞台性的理解。</p>
+
+          <p>從教學上來看，構圖與空間可以成為一種橋樑，幫助學生從具體可見的視覺安排出發，重新回到文字，思考戲劇如何通過人物位置、場景設置與舞台調度來建立意義。舉例來說，在電影中，當兩個人物被安排在畫面的兩端，中間留有明顯空隙或阻隔時，觀眾往往會先感受到他們之間的疏離與張力；如果把這樣的觀察帶回戲劇文本，教師便可以進一步引導學生思考：這樣的距離在舞台上應該如何呈現？如果改變兩人的站位，這場戲的關係感受會不會不同？又例如，當一個人物被放置在狹小而封閉的空間裡時，觀眾感受到的不只是環境本身，而是人物被困住、被壓迫的處境；同樣地，在戲劇文本中，場景說明與舞台提示也常常在無形中塑造這種處境感。因此，從構圖與空間進入戲劇文本教學，並不是把課堂變成電影分析課，而是希望借助影像中較直觀的視覺安排，幫助學生更具體地理解戲劇中的人物關係、場面焦點與舞台性表達。</p>
+
+          <div class="flowchart">
+            <div class="flow-step">
+              <h3>第一步：先觀察人物站位與畫面重心</h3>
+              <p>先辨認誰在中心、誰在邊緣，誰與誰靠近，誰與誰被隔開，並思考畫面最先引導觀眾注意的是哪一個人物或物件。</p>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+              <h3>第二步：再理解空間如何塑造處境</h3>
+              <p>思考人物是處於開闊還是封閉的空間中，空間是否帶來壓迫、侷促、疏離或被困住的感受。</p>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+              <h3>第三步：把畫面觀察帶回戲劇文本</h3>
+              <p>對應戲劇中的場景說明、舞台提示、人物上場位置與互動方式，思考文字中哪些線索在塑造相似的關係與空間感。</p>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+              <h3>第四步：進一步思考舞台性</h3>
+              <p>如果把這一場戲放到舞台上，人物應該如何站位？如何安排距離與空間，才能表達同樣的焦點、關係與情緒？</p>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+              <h3>第五步：回到人物、衝突與場面意義</h3>
+              <p>透過這樣的分析，學生會更容易理解戲劇中的空間並不是背景，而是與人物處境、關係張力和情節推進緊密相連的。</p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="soundRhythmView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backSoundRhythmToImageLanguage" data-label="返回上一頁" type="button">←</button>
+        <h1>聲音與節奏</h1>
+      </div>
+    </header>
+    <main>
+      <section class="sub-grid">
+        <article class="module-card">
+          <div>
+            <h2>對白、語氣與停頓</h2>
+            <p>從人物說話的語速、語氣、停頓與沉默出發，觀察情緒、關係與潛台詞如何被聲音表現出來。</p>
+          </div>
+          <button class="btn" id="openDialogueVoiceView" type="button">點擊進入</button>
+        </article>
+        <article class="module-card">
+          <div>
+            <h2>環境音與場景氛圍</h2>
+            <p>從風聲、雨聲、腳步聲與背景噪音切入，理解聲音如何塑造空間感、壓力感與場景氛圍。</p>
+          </div>
+          <button class="btn" id="openAmbientSoundView" type="button">點擊進入</button>
+        </article>
+        <article class="module-card">
+          <div>
+            <h2>音樂、節奏與情緒推進</h2>
+            <p>結合配樂、節奏快慢與聲音安排，觀察影片如何逐步加強緊張、壓抑、悲傷或期待等情緒。</p>
+          </div>
+          <button class="btn" id="openMusicRhythmView" type="button">點擊進入</button>
+        </article>
+        <article class="module-card">
+          <div>
+            <h2>從聲音與節奏進入戲劇文本教學</h2>
+            <p>把對白、停頓與場景聲音的觀察轉化為課堂分析入口，連結戲劇中的對白節奏、場景提示與舞台性表達。</p>
+          </div>
+          <button class="btn" id="openSoundTeachingView" type="button">點擊進入</button>
+        </article>
+      </section>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="dialogueVoiceView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backDialogueVoiceToSoundRhythm" data-label="返回上一頁" type="button">←</button>
+        <h1>對白、語氣與停頓</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <p>對白不只是人物之間傳遞信息的方式，也常常是情緒、關係與潛台詞最直接的表現。人物說話時的語速、音量、語氣高低、停頓長短，甚至一句話是否被打斷，都會影響觀眾如何理解這段對話。換句話說，對白的意義並不只存在於文字內容本身，也存在於它是如何被說出來的。相同的一句話，如果以平靜、急促、遲疑或壓抑的方式說出，帶給觀眾的感受往往會完全不同。</p>
+
+          <p>在電影中，語氣與停頓常常能讓人物關係變得更具體。語速較快時，可能傳達緊張、焦躁或壓迫感；刻意放慢語速，則可能讓語言顯得更沉重、更克制。停頓也很重要，因為它不只是「沒有說話」的空白，而往往是在提示人物有所保留、猶豫、隱藏情緒，或某些真正重要的內容無法被直接說出。至於打斷、搶話、沉默不回應，也都會直接改變對話的力量關係，讓人物之間的親疏、衝突與不平衡更明顯地浮現出來。由此可見，聲音中的節奏安排，其實也是塑造人物與場面的重要手段。</p>
+
+          <p>從教學角度來看，對白、語氣與停頓是一個很適合帶回戲劇文本閱讀的入口。因為戲劇文本本身就高度依賴人物說話的方式來推進關係與衝突。教師可以引導學生思考：這句對白如果急促地說，和停頓後再說，情緒上會有什麼不同？為什麼這裡人物沒有立刻回答，而是先沉默？如果一段對話總是不斷被打斷，這是否也說明了人物之間的權力差異與緊張關係？透過這樣的分析，學生可以更具體地理解戲劇中的語言不只是「意思」，也是一種表演，一種關係，一種情緒的節奏安排。</p>
+        </article>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="ambientSoundView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backAmbientSoundToSoundRhythm" data-label="返回上一頁" type="button">←</button>
+        <h1>環境音與場景氛圍</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <p>環境音，指的是場景內部自然存在的聲音，例如風聲、雨聲、腳步聲、門聲、水聲、街道噪音，或室內物件運作時發出的細微聲響。這些聲音雖然不像對白那樣直接傳遞語言信息，卻常常在無形中塑造觀眾對場景的感受。換句話說，環境音不只是背景，而是構成現場氛圍的重要部分。它能讓觀眾感受到一個空間是安靜的、壓迫的、混亂的、疏離的，還是充滿生活感與真實感。</p>
+
+          <p>在電影中，環境音往往能比人物語言更早建立情緒。細碎而持續的聲音，可能讓場景顯得侷促、緊張或難以放鬆；突然出現的聲響，則可能打斷原有節奏，強化不安、驚嚇或衝突感。有時，環境音越明顯，人物反而越顯得沉默，因為觀眾會在這些聲音之中更直接地感受到場景的壓力與人物的處境。由此可見，現場氛圍並不只是由畫面決定，也往往是由聲音慢慢建立起來的。</p>
+
+          <p>從教學角度來看，環境音與現場氛圍是一個很適合帶回戲劇文本閱讀的入口。因為戲劇中的場景感，同樣也不只是靠對白建立，而常常來自場景說明、舞台提示與人物所處空間的想像。教師可以引導學生思考：如果這一場戲沒有任何背景聲音，感受會不會不同？如果加上持續的雨聲、腳步聲、遠處的車聲，人物的孤立感或壓力感會不會更強？透過這樣的分析，學生可以更具體地理解，戲劇中的場景氛圍並不是靜止的背景，而是與人物情緒、空間感受和場面張力緊密相連的。</p>
+        </article>
+
+        <section class="example-grid" style="margin-top: 24px;">
+          <article class="example-card">
+            <h3>例子說明</h3>
+            <ul>
+              <li>持續的雨聲可以強化場景的壓抑感、停滯感與寒冷感，即使人物沒有明說，觀眾也能先感受到情緒基調。</li>
+              <li>清楚的腳步聲能讓觀眾更直接地感受到空間的空曠、封閉或緊張，特別是在走廊、樓梯或安靜室內場景中，腳步聲常常比對白更能傳達不安。</li>
+              <li>門聲、碰撞聲、椅子移動聲等突出的聲響，會打斷原有節奏，讓觀眾立刻意識到關係變化或情緒升高。</li>
+              <li>狹小空間中的雜音與背景噪音，例如電器聲、水管聲、窗外車聲，能讓人物顯得更被環境包圍，從而強化生活壓力與侷促感。</li>
+              <li>當人物沉默不說話時，風聲、呼吸聲、遠處車聲等環境音反而會讓場景的情緒更加明顯，說明沉默並不等於沒有聲音。</li>
+            </ul>
+          </article>
+        </section>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="musicRhythmView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backMusicRhythmToSoundRhythm" data-label="返回上一頁" type="button">←</button>
+        <h1>音樂、節奏與情緒推進</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <p>音樂與節奏在電影中常常不只是氣氛的陪襯，而是推動情緒發展的重要力量。當觀眾觀看一個場景時，除了人物的表情、動作與對白之外，背景音樂的出現與消失、旋律的強弱變化，以及整體節奏的快慢，都會直接影響我們如何感受當下的情境。有時，音樂會在人物尚未明確表達情緒之前，先替觀眾建立一種緊張、壓抑、悲傷或期待的感受；有時，音樂突然停止，反而會讓場景顯得更空、更冷，也讓人物之間的沉默更有重量。由此可見，音樂不只是附加在畫面之外的聲音，而是在參與敘事與情緒建構。</p>
+
+          <p>節奏同樣十分重要。這裡的節奏，不只是音樂本身的快慢，也包括畫面切換、人物說話、聲音進出與情緒累積的速度。節奏較快時，觀眾往往更容易感受到焦慮、緊迫、混亂或危機正在逼近；節奏放慢時，則可能讓場景顯得更克制、更沉重，也更容易讓觀眾停留在某種情緒之中。換句話說，節奏是在控制觀眾「怎樣進入情緒」，而不只是決定場景「進行得快不快」。音樂與節奏彼此配合時，往往能讓一場戲的情緒逐步累積，從平靜走向緊張，或從壓抑走向爆發。</p>
+
+          <p>從教學角度來看，音樂、節奏與情緒推進是一個很適合帶回戲劇文本閱讀的入口。因為戲劇中的情緒發展，同樣也不只是靠人物說了什麼來推動，而常常來自場面節奏、對白節奏、停頓安排，以及情緒如何一步步被堆積。教師可以引導學生思考：如果一場戲從頭到尾都保持同樣的速度，觀眾會不會感到單調？如果某一段對白之間加入更長的停頓，或讓場景的節奏突然放慢，人物之間的壓力感會不會更強？透過這樣的觀察，學生可以更具體地理解，情緒並不是突然出現的，而是透過節奏安排與聲音變化被逐步推進的。</p>
+        </article>
+
+        <section class="example-grid" style="margin-top: 24px;">
+          <article class="example-card">
+            <h3>例子說明：《寄生蟲》中的蒙太奇段落</h3>
+            <p>《寄生蟲》中間那段經典的蒙太奇片段，透過配樂、剪輯與動作節奏的緊密配合，把原本分散的行動串聯成一個持續推進的情緒過程。觀眾會感受到事情正在一步步往前發展，而且越來越難停下來。這段片段特別適合用來觀察：音樂如何先建立節奏感，剪輯如何配合節奏推動行動，而情緒又如何在這種反覆推進中慢慢累積。</p>
+            <div class="video-embed">
+              <iframe src="https://www.youtube.com/embed/PR1Z7xpKfqM" title="Parasite — The Belt of Faith" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+            </div>
+            <div class="link-card-meta">嵌入影片：Parasite — The Belt of Faith</div>
+          </article>
+        </section>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="soundTeachingView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backSoundTeachingToSoundRhythm" data-label="返回上一頁" type="button">←</button>
+        <h1>從聲音與節奏進入戲劇文本教學</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <img class="single-image" src="sound_teaching_infographic.png" alt="從聲音與節奏進入戲劇文本教學示意圖">
+          <p>聲音與節奏分析的意義，不只是幫助學生理解電影中的聽覺表達方式，更重要的是為戲劇文本閱讀提供一個更具體的入口。當學生開始注意對白的語氣、停頓的長短、環境音的壓力感，以及音樂與節奏如何推動情緒時，他們其實也在學習如何理解人物關係、場面氛圍與衝突發展。這些觀察可以進一步帶回戲劇文本之中，例如思考：為什麼同一句對白，急促地說和停頓後再說，會帶來完全不同的情緒效果？為什麼一場戲裡的沉默，比連續說話更能讓人感到緊張？如果把某個場景想像成帶有雨聲、腳步聲或遠處車聲的環境，人物的孤立感與壓力感是否也會更明顯？透過這樣的轉換，學生不只是停留在「聽聲音」，而是能逐步把聲音中的節奏經驗，轉化為對戲劇文本中人物、情緒與舞台性的理解。</p>
+
+          <p>從教學上來看，聲音與節奏可以成為一種橋樑，幫助學生從較直觀的聽覺感受出發，重新回到文字，思考戲劇如何通過對白節奏、停頓安排、場景提示與氛圍想像來建立意義。舉例來說，在電影中，當人物說話越來越急，或一句話被不斷打斷時，觀眾往往會先感受到關係中的壓力與不平衡；如果把這樣的觀察帶回戲劇文本，教師便可以進一步引導學生思考：這段對話在舞台上應該如何說？哪些地方需要停頓？哪些地方應該加快節奏？又例如，當電影透過環境音或音樂慢慢累積情緒時，戲劇文本雖然未必直接提供聲音，但場景說明、舞台提示與人物的行動節奏，往往也在發揮類似的作用。因此，從聲音與節奏進入戲劇文本教學，並不是把課堂變成電影聲音分析課，而是希望借助影像中較容易感知的聲音層次，幫助學生更具體地理解戲劇中的對白節奏、情緒推進與場面氛圍。</p>
+        </article>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="colorMoodView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backColorMoodToImageLanguage" data-label="返回上一頁" type="button">←</button>
+        <h1>色彩與氛圍</h1>
+      </div>
+    </header>
+    <main>
+      <section class="sub-grid">
+        <article class="module-card">
+          <div>
+            <h2>色調與情緒基調</h2>
+            <p>從冷暖色調、明暗感與飽和度出發，觀察畫面如何先建立壓抑、溫暖、疏離或不安的情緒基調。</p>
+          </div>
+          <button class="btn" id="openToneMoodView" type="button">點擊進入</button>
+        </article>
+        <article class="module-card">
+          <div>
+            <h2>光影層次與氛圍營造</h2>
+            <p>從明暗對比、陰影與光線分布切入，理解光影如何塑造空間感、神祕感與場景氛圍。</p>
+          </div>
+          <button class="btn" id="openLightingMoodView" type="button">點擊進入</button>
+        </article>
+        <article class="module-card">
+          <div>
+            <h2>色彩對比與人物處境</h2>
+            <p>觀察人物與背景之間的色彩關係，思考色彩對比如何表現衝突感、疏離感與人物處境。</p>
+          </div>
+          <button class="btn" id="openColorContrastView" type="button">點擊進入</button>
+        </article>
+        <article class="module-card">
+          <div>
+            <h2>從色彩與氛圍進入戲劇文本教學</h2>
+            <p>把色調、光影與氛圍觀察轉化為課堂分析入口，連結場景說明、人物情緒與舞台視覺設計。</p>
+          </div>
+          <a class="btn" href="#">點擊進入</a>
+        </article>
+      </section>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="toneMoodView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backToneMoodToColorMood" data-label="返回上一頁" type="button">←</button>
+        <h1>色調與情緒基調</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <img class="single-image" src="tone_mood_infographic.png" alt="色調與情緒基調示意圖">
+          <p>色調，指的是一個畫面在整體上呈現出的顏色傾向與視覺感受，例如偏冷、偏暖、明亮、暗沉，或高飽和、低飽和。當觀眾觀看一個場景時，往往還沒有完全理解人物關係與情節發展，就已經先被畫面的色調帶進某種感受之中。冷色調常常讓場景顯得疏離、壓抑、克制或不安；暖色調則可能帶來溫度、親近感、懷舊感，或某種表面的安定。由此可見，色調不只是畫面「好不好看」的問題，而是在為場景建立情緒基調。</p>
+
+          <p>在電影中，色調常常會先於人物語言發揮作用。當畫面偏向灰暗、低飽和時，觀眾往往會感受到一種沉重、停滯或無法舒展的狀態；當畫面色彩明亮而飽和時，場景則可能顯得活躍、溫暖，甚至帶有理想化或不真實的感覺。不同色調之間的變化，也常常意味著情緒狀態的轉換，例如從平靜走向緊張，從溫暖走向疏離，或從表面的安穩走向內部的不安。因此，色調不只是背景氛圍，而是在參與敘事與情緒建構。</p>
+
+          <p>從教學角度來看，色調與情緒基調是一個很適合帶回戲劇文本閱讀的入口。因為戲劇中的情緒氛圍，雖然不一定像電影那樣直接由色彩呈現，但場景說明、舞台提示、燈光想像與人物所處環境，同樣也在建立一種「整體感受」。教師可以引導學生思考：如果這一場戲被想像成冷色調，人物之間的關係會顯得更疏離嗎？如果改成偏暖色調，場景的情緒基調會不會改變？透過這樣的分析，學生可以更具體地理解，氛圍並不是抽象的，而是可以透過整體視覺基調被建立出來的。</p>
+        </article>
+
+        <section class="example-grid" style="margin-top: 24px;">
+          <article class="example-card">
+            <div class="dual-image">
+              <img src="aftersun_memory.jpg" alt="《曬後假日》回憶場景劇照">
+              <img src="aftersun_present.jpg" alt="《曬後假日》現實場景劇照">
+            </div>
+            <h3>例子說明</h3>
+            <ul>
+              <li>這兩張劇照形成了很明顯的色調對比：海邊回憶場景偏暖、柔和，帶有日光感與夏日假期的溫度；而現實場景則偏冷、低飽和，整體氣氛更安靜、克制，也更顯疏離。</li>
+              <li>前者讓觀眾先感受到親近、溫暖與回憶感，後者則在色調上先建立出一種沉靜、孤獨與若有所失的情緒基調。</li>
+              <li>這樣的色調差異說明，觀眾往往不是先從情節理解人物情緒，而是先從整體視覺基調中感受到記憶與現實之間的距離。</li>
+              <li>因此，色調不只是視覺風格，也在參與人物情感、時間感與場景氛圍的建構。</li>
+            </ul>
+            <p class="caption">劇照出處：夏洛特·威爾斯《曬後假日》（2022）</p>
+          </article>
+        </section>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="lightingMoodView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backLightingMoodToColorMood" data-label="返回上一頁" type="button">←</button>
+        <h1>光影層次與氛圍營造</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <img class="single-image" src="lighting_infographic.png" alt="光影層次與氛圍營造示意圖">
+          <p>光影層次，指的是畫面中明與暗、亮與陰影之間的分布方式，以及人物和空間如何被光線照亮或遮蔽。當觀眾觀看一個場景時，往往不只是看到人物「站在哪裡」，也會同時感受到人物「如何被看見」。有些場景中，光線集中在人物身上，讓他的情緒、動作或處境變得格外突出；有些場景則讓人物部分落在陰影之中，使他顯得更沉默、更壓抑，或更難被真正看清。由此可見，光影不只是視覺效果，而是在塑造場景氛圍與人物狀態。</p>
+
+          <p>在電影中，明暗對比常常能直接影響觀眾對氛圍的感受。柔和而均勻的光線，可能讓場景顯得溫暖、平靜或帶有日常感；強烈的陰影與明暗落差，則容易讓場景顯得緊張、封閉、神祕，甚至帶有不安感。當人物被放在光線之中，觀眾會更容易注意到他的情緒與存在；而當人物被陰影包圍，或只被局部照亮時，場景也往往會帶有某種保留、壓抑或難以言說的意味。因此，光影層次不只是畫面好不好看的問題，而是在參與氛圍與情緒的建構。</p>
+
+          <p>從教學角度來看，光影層次與氛圍營造是一個很適合帶回戲劇文本閱讀的入口。因為戲劇中的場景氛圍，同樣也常常不是只靠人物語言建立，而與舞台燈光、場景說明與人物處境密切相關。教師可以引導學生思考：如果這一場戲被想像成光線柔和而均勻，和被強烈陰影切割的效果相比，人物關係會顯得有什麼不同？如果一個人物始終處在陰影中，是否也暗示了他的情緒狀態或處境？透過這樣的分析，學生可以更具體地理解，戲劇中的氛圍並不是抽象的，而是可以透過光線與視覺層次被建立出來的。</p>
+        </article>
+
+        <section class="example-grid" style="margin-top: 24px;">
+          <article class="example-card">
+            <div class="dual-image">
+              <img src="lalaland_spotlight.jpg" alt="《愛樂之城》鋼琴聚光劇照">
+              <img src="lalaland_twilight.jpg" alt="《愛樂之城》黃昏共舞劇照">
+            </div>
+            <h3>例子說明</h3>
+            <ul>
+              <li>第一張劇照中，人物被一道聚光從黑暗中突顯出來，畫面形成強烈的明暗對比。</li>
+              <li>這種光影安排使人物顯得更集中、更孤立，也讓場景帶有沉靜而莊重的氛圍。</li>
+              <li>第二張劇照則利用柔和的暮色與開闊的空間，營造出較為自由、浪漫而夢幻的情緒基調。</li>
+              <li>兩張劇照放在一起，可以看出光影層次不只是視覺效果的不同，也會直接影響觀眾對人物狀態與場景氛圍的感受。</li>
+            </ul>
+            <p class="caption">劇照出處：達米恩·查澤雷《愛樂之城》（2016）</p>
+          </article>
+        </section>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="colorContrastView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backColorContrastToColorMood" data-label="返回上一頁" type="button">←</button>
+        <h1>色彩對比與人物處境</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <img class="single-image" src="color_contrast_infographic.png" alt="色彩對比與人物處境示意圖">
+          <p>色彩對比，指的是人物、背景與場景元素之間在色相、明暗、冷暖與飽和度上的差異關係。當觀眾觀看一個畫面時，往往不只是注意到「這個場景是什麼顏色」，也會同時感受到人物是被色彩突出出來，還是被周圍環境吞沒；是與背景形成鮮明對比，還是被放置在一種幾乎無法分離的色彩氛圍之中。由此可見，色彩對比不只是畫面設計的一部分，也常常在提示人物的處境、情緒狀態與關係位置。</p>
+
+          <p>在電影中，人物若與背景形成明顯的色彩差異，觀眾通常會更快注意到他的存在，也更容易感受到他與環境之間的不協調、衝突或孤立感。相反地，當人物的色彩與背景趨於一致時，他可能會顯得被包裹、被吞沒，甚至像是被環境所同化。冷暖色的對比，也常常能提示人物之間的距離、情緒差異與關係狀態。例如，一個人物處在偏冷的環境裡，而另一個人物或局部空間帶有偏暖色調時，這樣的差異往往會讓觀眾感受到人物之間某種無法真正靠近的距離。換句話說，色彩對比並不只是裝飾，而是在參與人物處境與情緒張力的建構。</p>
+
+          <p>從教學角度來看，色彩對比與人物處境是一個很適合帶回戲劇文本閱讀的入口。因為戲劇中的人物處境與場面關係，雖然不一定以電影式的色彩直接呈現，但舞台設計、服裝、燈光與場景想像，同樣也在建立一種視覺上的差異與焦點。教師可以引導學生思考：如果一個人物總是被放在與周圍環境明顯不同的色彩之中，這是否也在暗示他的孤立、衝突或不穩定？如果人物與背景完全融合，是否意味著他已經被環境包圍甚至吞沒？透過這樣的分析，學生可以更具體地理解，人物的處境不只是透過語言表達，也可以透過視覺上的對比被建立出來。</p>
+        </article>
+
+        <section class="example-grid" style="margin-top: 24px;">
+          <article class="example-card">
+            <img class="single-image" src="florida_project_color.jpg" alt="《佛羅里達樂園》劇照">
+            <h3>例子說明</h3>
+            <ul>
+              <li>這張劇照中，粉紫色的旅館外牆與深色天空形成了十分鮮明的色彩對比，畫面因此同時帶有夢幻感與不穩定感。</li>
+              <li>兩個小女孩站在畫面前景，雖然沒有被強烈地從背景中切割出來，但她們置身於這個高度鮮豔、近乎童話化的環境之中，觀眾會先感受到一種帶有童稚視角的明亮與奇異。</li>
+              <li>然而，天空的暗色與整體色彩之間的反差，也讓這種表面的鮮豔帶上一層隱隱的不安，暗示人物所處的世界並不真正穩定。</li>
+              <li>因此，這個畫面中的色彩對比不只是視覺風格，也在參與人物處境與情緒張力的建構。</li>
+            </ul>
+            <p class="caption">劇照出處：肖恩·貝克《佛羅里達樂園》（2017）</p>
+          </article>
+        </section>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  
+  <div class="view" id="classicClipsView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backClassicClipsToMain" data-label="返回上一頁" type="button">←</button>
+        <h1>一種關注</h1>
+      </div>
+    </header>
+    <main>
+      <section class="sub-grid">
+        <article class="module-card">
+          <div>
+            <h2>影片推薦</h2>
+            <p>整理適合進入戲劇文本教學的電影片段，標示其影像語言特點、教學主題與可使用的課堂情境。</p>
+          </div>
+          <button class="btn" id="openFilmRecommendationView" type="button">點擊進入</button>
+        </article>
+        <article class="module-card">
+          <div>
+            <h2>分析示例</h2>
+            <p>提供一套可遷移的片段分析方法，幫助教師從影像特徵出發，連接戲劇文本與課堂任務。</p>
+          </div>
+          <button class="btn" id="openAnalysisExampleView" type="button">點擊進入</button>
+        </article>
+        <article class="module-card">
+          <div>
+            <h2>活動設計</h2>
+            <p>根據教師訪談中的課堂經驗，整理可直接應用或改編的影像與戲劇文本活動。</p>
+          </div>
+          <button class="btn" id="openActivityDesignView" type="button">點擊進入</button>
+        </article>
+        <article class="module-card">
+          <div>
+            <h2>使用原則</h2>
+            <p>根據教師訪談中的教學經驗與實際顧慮，整理電影資源進入戲劇文本教學時需要注意的原則。</p>
+          </div>
+          <button class="btn" id="openUsePrinciplesView" type="button">點擊進入</button>
+        </article>
+      </section>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  <div class="view" id="filmRecommendationView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backFilmRecommendationToClassicClips" data-label="返回上一頁" type="button">←</button>
+        <h1>影片推薦</h1>
+      </div>
+    </header>
+    <main>
+      <section class="film-list">
+        
+          
+          <article class="film-card">
+            <div class="poster-card-layout">
+              <img class="film-poster" src="poster_lalaland.jpg" alt="《愛樂之城》 La La Land 海報">
+              <div class="film-info">
+            <h2>《愛樂之城》 La La Land</h2>
+            <div class="film-meta">
+              <div><strong>導演：</strong>達米恩·查澤雷</div>
+              <div><strong>年份：</strong>2016</div>
+              <div><strong>類型：</strong>劇情 / 愛情 / 歌舞</div>
+            </div>
+            <div><strong>適合分析的影像語言：</strong></div>
+            <div class="tag-row"><span class="tag">光影層次與氛圍營造</span><span class="tag">色彩與氛圍</span><span class="tag">音樂與節奏</span><span class="tag">構圖與空間</span></div>
+            <div><strong>可連接的戲劇教學主題：</strong></div>
+            <div class="tag-row"><span class="tag">表演性</span><span class="tag">情緒轉換</span><span class="tag">舞台感</span><span class="tag">人物夢想</span><span class="tag">場景氛圍</span><span class="tag">視覺與音樂的配合</span></div>
+            <details class="recommendation">
+              <summary>展開推薦理由</summary>
+              <p>《愛樂之城》非常適合分析光影、色彩、音樂與場面調度如何共同營造氛圍。影片中許多場景都帶有明顯的舞台感，例如聚光燈下的鋼琴演奏、黃昏中的雙人舞、色彩鮮明的歌舞段落，都能讓學生看到電影如何借用近似舞台表演的方式來表達人物情緒。這部電影不只是“好看”，而是很適合討論：光線如何突出人物，音樂如何推動情緒，人物動作與空間又如何共同形成一個完整的表演場面。它可以幫助學生把電影片段與戲劇中的燈光、音樂、走位和舞台氛圍聯繫起來。</p>
+            </details>
+          
+              </div>
+            </div>
+          </article>
+
+          <article class="film-card">
+            <div class="poster-card-layout">
+              <img class="film-poster" src="poster_manchester.jpg" alt="《海邊的曼徹斯特》 Manchester by the Sea 海報">
+              <div class="film-info">
+            <h2>《海邊的曼徹斯特》 Manchester by the Sea</h2>
+            <div class="film-meta">
+              <div><strong>導演：</strong>肯尼斯·羅納根</div>
+              <div><strong>年份：</strong>2016</div>
+              <div><strong>類型：</strong>劇情 / 家庭</div>
+            </div>
+            <div><strong>適合分析的影像語言：</strong></div>
+            <div class="tag-row"><span class="tag">構圖與空間</span><span class="tag">人物站位與畫面關係</span><span class="tag">對白與停頓</span><span class="tag">環境音與場景氛圍</span></div>
+            <div><strong>可連接的戲劇教學主題：</strong></div>
+            <div class="tag-row"><span class="tag">家庭關係</span><span class="tag">創傷記憶</span><span class="tag">沉默</span><span class="tag">人物距離</span><span class="tag">潛台詞</span><span class="tag">情緒壓抑</span></div>
+            <details class="recommendation">
+              <summary>展開推薦理由</summary>
+              <p>《海邊的曼徹斯特》適合分析人物之間的距離感、沉默和潛台詞。影片中的情緒往往不是靠人物大聲說出來，而是通過停頓、回避、低頭、轉身、站位距離和環境中的安靜感表現出來。很多對話場景看起來很日常，但人物之間的緊張、愧疚與無法靠近，都藏在身體姿態和空間關係裡。學生可以透過這部電影學習如何觀察“沒有說出來的情緒”，並把這種觀察帶回戲劇文本中，分析人物的潛台詞、沉默和情感壓抑。</p>
+            </details>
+          
+              </div>
+            </div>
+          </article>
+
+          <article class="film-card">
+            <div class="poster-card-layout">
+              <img class="film-poster" src="poster_florida.jpg" alt="《佛羅里達樂園》 The Florida Project 海報">
+              <div class="film-info">
+            <h2>《佛羅里達樂園》 The Florida Project</h2>
+            <div class="film-meta">
+              <div><strong>導演：</strong>肖恩·貝克</div>
+              <div><strong>年份：</strong>2017</div>
+              <div><strong>類型：</strong>劇情 / 兒童</div>
+            </div>
+            <div><strong>適合分析的影像語言：</strong></div>
+            <div class="tag-row"><span class="tag">色彩對比與人物處境</span><span class="tag">色彩與氛圍</span><span class="tag">構圖與空間</span><span class="tag">視角與人物呈現</span></div>
+            <div><strong>可連接的戲劇教學主題：</strong></div>
+            <div class="tag-row"><span class="tag">兒童視角</span><span class="tag">社會處境</span><span class="tag">表面童話與現實壓力</span><span class="tag">人物處境</span><span class="tag">空間與階級</span></div>
+            <details class="recommendation">
+              <summary>展開推薦理由</summary>
+              <p>《佛羅里達樂園》很適合分析色彩與人物處境之間的反差。影片中大量使用明亮、鮮豔、近乎童話化的色彩，例如粉紫色旅館、彩虹和兒童視角下的空間，這些畫面表面上帶有童真和遊戲感，但人物所處的現實環境其實並不穩定。這種明亮色彩與生活困境之間的反差，能引導學生思考：視覺上的快樂是否一定代表人物處境輕鬆？色彩如何同時製造童話感與不安感？這部電影特別適合討論兒童視角、社會處境，以及影像如何讓觀眾在“明亮”中感受到現實壓力。</p>
+            </details>
+          
+              </div>
+            </div>
+          </article>
+<article class="film-card">
+            <div class="poster-card-layout">
+              <img class="film-poster" src="poster_parasite.jpg" alt="《寄生蟲》 Parasite 海報">
+              <div class="film-info">
+            <h2>《寄生蟲》 Parasite</h2>
+            <div class="film-meta">
+              <div><strong>導演：</strong>奉俊昊</div>
+              <div><strong>年份：</strong>2019</div>
+              <div><strong>類型：</strong>劇情</div>
+            </div>
+            <div><strong>適合分析的影像語言：</strong></div>
+            <div class="tag-row"><span class="tag">構圖與空間</span><span class="tag">聲音與節奏</span><span class="tag">色彩與氛圍</span><span class="tag">畫面重心與視線引導</span></div>
+            <div><strong>可連接的戲劇教學主題：</strong></div>
+            <div class="tag-row"><span class="tag">階級空間</span><span class="tag">人物行動</span><span class="tag">衝突推進</span><span class="tag">場面節奏</span><span class="tag">戲劇張力</span><span class="tag">隱喻與象徵</span></div>
+            <details class="recommendation">
+              <summary>展開推薦理由</summary>
+              <p>《寄生蟲》很適合作為影像語言分析的綜合案例。影片中的空間設計非常清楚：半地下住宅、富人住宅、樓梯、窗戶與地下室，都不只是背景，而是在不斷提示人物的階級位置與處境變化。學生可以透過片段觀察人物如何在不同空間中移動，理解空間如何推動衝突。影片中段的蒙太奇片段也很適合分析聲音、剪輯與節奏如何配合，讓一連串行動變得緊湊而有戲劇張力。這部電影能幫助學生理解：影像中的空間、節奏與象徵，如何共同建構一個具有戲劇性的故事世界。</p>
+            </details>
+          
+              </div>
+            </div>
+          </article>
+
+          <article class="film-card">
+            <div class="poster-card-layout">
+              <img class="film-poster" src="poster_aftersun.jpg" alt="《曬後假日》 Aftersun 海報">
+              <div class="film-info">
+            <h2>《曬後假日》 Aftersun</h2>
+            <div class="film-meta">
+              <div><strong>導演：</strong>夏洛特·威爾斯</div>
+              <div><strong>年份：</strong>2022</div>
+              <div><strong>類型：</strong>劇情</div>
+            </div>
+            <div><strong>適合分析的影像語言：</strong></div>
+            <div class="tag-row"><span class="tag">色彩與氛圍</span><span class="tag">鏡頭與視角</span><span class="tag">聲音與節奏</span><span class="tag">色調與情緒基調</span></div>
+            <div><strong>可連接的戲劇教學主題：</strong></div>
+            <div class="tag-row"><span class="tag">記憶與現實</span><span class="tag">父女關係</span><span class="tag">沉默與潛台詞</span><span class="tag">情緒基調</span><span class="tag">人物內心</span><span class="tag">時間感</span></div>
+            <details class="recommendation">
+              <summary>展開推薦理由</summary>
+              <p>《曬後假日》適合用來分析色調、記憶與情緒之間的關係。影片表面上是在呈現一段父女度假的回憶，但它的情緒並不是通過激烈衝突直接表達出來的，而是藏在柔和的日光、低飽和的色調、沉默的片刻和人物之間沒有說出口的情感裡。學生可以透過比較回憶場景與現實場景的色調差異，思考色彩如何改變我們對人物關係的理解。這部電影特別適合引導學生討論：有些情緒不一定被角色明說，卻可以通過畫面氛圍慢慢被觀眾感受到。</p>
+            </details>
+          
+              </div>
+            </div>
+          </article>
+
+          <article class="film-card">
+            <div class="poster-card-layout">
+              <img class="film-poster" src="poster_sentimental_value.jpg" alt="《情感價值》 Sentimental Value 海報">
+              <div class="film-info">
+            <h2>《情感價值》 Sentimental Value</h2>
+            <div class="film-meta">
+              <div><strong>導演：</strong>約阿希姆·提爾</div>
+              <div><strong>年份：</strong>2025</div>
+              <div><strong>類型：</strong>劇情</div>
+            </div>
+            <div><strong>適合分析的影像語言：</strong></div>
+            <div class="tag-row"><span class="tag">鏡頭與視角</span><span class="tag">鏡頭距離與人物呈現</span><span class="tag">鏡頭如何影響情緒與關係</span><span class="tag">人物站位</span></div>
+            <div><strong>可連接的戲劇教學主題：</strong></div>
+            <div class="tag-row"><span class="tag">父女關係</span><span class="tag">家庭衝突</span><span class="tag">人物情緒</span><span class="tag">對話場面</span><span class="tag">關係張力</span><span class="tag">潛台詞</span></div>
+            <details class="recommendation">
+              <summary>展開推薦理由</summary>
+              <p>《情感價值》適合用來分析鏡頭距離如何影響人物關係的呈現。影片中的家庭關係和人物情緒並不總是直接說明，而是通過中景、遠景與特寫的切換逐步呈現。中景可以讓觀眾看到人物之間的距離與對話場面，特寫則能把注意力集中到人物的神情、沉默和內心反應上。學生可以借助這些片段思考：同一段父女對話，如果用遠景、中景或特寫呈現，觀眾感受到的關係張力會有什麼不同？這部電影很適合連接戲劇文本中的人物關係、對白場面和潛台詞分析。</p>
+            </details>
+          
+              </div>
+            </div>
+          </article>
+
+          <article class="film-card">
+            <div class="poster-card-layout">
+              <img class="film-poster" src="poster_hamnet.jpg" alt="《哈姆奈特》 Hamnet 海報">
+              <div class="film-info">
+            <h2>《哈姆奈特》 Hamnet</h2>
+            <div class="film-meta">
+              <div><strong>導演：</strong>趙婷</div>
+              <div><strong>年份：</strong>2025</div>
+              <div><strong>類型：</strong>劇情 / 愛情 / 傳記</div>
+            </div>
+            <div><strong>適合分析的影像語言：</strong></div>
+            <div class="tag-row"><span class="tag">鏡頭與視角</span><span class="tag">主觀視角與客觀視角</span><span class="tag">色彩與氛圍</span><span class="tag">自然光與空間</span></div>
+            <div><strong>可連接的戲劇教學主題：</strong></div>
+            <div class="tag-row"><span class="tag">觀看視角</span><span class="tag">人物感知</span><span class="tag">失落與情感經驗</span><span class="tag">空間想像</span><span class="tag">角色內心</span></div>
+            <details class="recommendation">
+              <summary>展開推薦理由</summary>
+              <p>《哈姆奈特》適合用來分析觀看視角與人物感知。影片中的一些畫面能清楚呈現客觀視角與主觀視角之間的轉換，例如先讓觀眾看到人物所處的位置，再切換到人物眼中所見的景象。這種視角變化能幫助學生理解：觀眾不是永遠站在外部看人物，有時也會被帶入角色的感受之中。把這一點帶回戲劇文本教學時，可以引導學生思考：一個場景是從誰的感受出發？觀眾更靠近哪個人物的內心？這部電影適合用來討論角色感知、視角轉換與情感經驗。</p>
+            </details>
+          
+              </div>
+            </div>
+          </article>
+      </section>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  <div class="view" id="analysisExampleView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backAnalysisExampleToClassicClips" data-label="返回上一頁" type="button">←</button>
+        <h1>分析示例</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <img class="single-image" src="analysis_method_infographic.png" alt="從片段到文本的通用分析方法示意圖">
+          <p>本單元不以單一影片為中心，而是提供一套可以遷移的片段分析方法。教師可以先引導學生觀察片段中最明顯的影像特徵，例如鏡頭距離、人物站位、聲音節奏、色彩與光影；再進一步追問這些安排如何影響人物關係、情緒氛圍與衝突推進。這樣的過程能幫助學生從「看見畫面」走向「理解影像如何建構意義」。</p>
+
+          <p>在此基礎上，教師可以將影像觀察帶回戲劇文本之中，對應人物關係、對白節奏、潛台詞、場景說明、舞台提示、燈光與空間設計等元素。最後，這些分析可以轉化為具體的課堂任務，例如觀察任務、討論任務、改寫任務、表演任務或電影與戲劇文本的對比任務。其重點不在於用影片取代文本，而是借助影視資源作為支架，幫助學生更具體地理解戲劇文本中的人物、衝突與舞台性表達。</p>
+        </article>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  <div class="view" id="activityDesignView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backActivityDesignToClassicClips" data-label="返回上一頁" type="button">←</button>
+        <h1>活動設計</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <p>本單元根據教師訪談中提到的課堂經驗與教學需求，整理出幾種可以直接應用或改編的活動設計。這些活動不以觀看影片本身為終點，而是強調讓學生帶著任務觀看、拆分關鍵片段，將影像轉化為戲劇文本，並透過定格、表演與討論回到人物關係、場景氛圍與戲劇表達。</p>
+        </article>
+
+        <section class="activity-list" style="margin-top: 24px;">
+          <article class="activity-card">
+            <h2>1. 帶著任務觀看</h2>
+            <p>教師播放片段前，先給學生明確的觀察任務，讓學生不只是跟著情節走，而是有意識地觀察影像如何建構人物、關係與情緒。</p>
+            <details>
+              <summary>展開活動說明</summary>
+              <ul>
+                <li><strong>活動方式：</strong>播放片段前，給學生 3–5 個觀察問題，例如「這一段人物關係有什麼變化？」「哪一個鏡頭、動作、音樂或色彩最影響你的感受？」</li>
+                <li><strong>教學目的：</strong>幫助學生避免只看劇情，而是學會留意影像語言與戲劇意義之間的關係。</li>
+                <li><strong>文本連接：</strong>片段看完後，回到戲劇文本，思考文本中哪些對白、動作或舞台提示也在引導觀眾理解人物關係。</li>
+              </ul>
+            </details>
+          </article>
+
+          <article class="activity-card">
+            <h2>2. 片段拆分與重點分析</h2>
+            <p>教師先讓學生了解片段的基本脈絡，再把影片拆成幾個關鍵瞬間，集中分析人物關係、衝突變化或影像語言最突出的地方。</p>
+            <details>
+              <summary>展開活動說明</summary>
+              <ul>
+                <li><strong>活動方式：</strong>將片段拆分為幾個節點，例如衝突開始、沉默停頓、情緒轉折、視覺或聲音最突出的瞬間。</li>
+                <li><strong>教學目的：</strong>讓學生從「看完整故事」過渡到「細讀關鍵片段」，訓練他們抓住戲劇張力與場面焦點的能力。</li>
+                <li><strong>文本連接：</strong>對應劇本中的場景轉折、人物上場、沉默、停頓或關鍵對白，理解衝突如何一步步被推進。</li>
+              </ul>
+            </details>
+          </article>
+
+          <article class="activity-card">
+            <h2>3. 從影像到劇本改寫</h2>
+            <p>學生觀看一個電影片段後，將其中的畫面、動作、聲音與人物互動改寫成簡短的戲劇文本。</p>
+            <details>
+              <summary>展開活動說明</summary>
+              <ul>
+                <li><strong>活動方式：</strong>學生改寫片段時，需要加入場景說明、人物上場、對白、動作提示、神態描寫，以及停頓或沉默。</li>
+                <li><strong>教學目的：</strong>幫助學生理解電影中的鏡頭、構圖和聲音如何轉化為戲劇文本中的舞台提示、對白與人物行動。</li>
+                <li><strong>文本連接：</strong>引導學生思考：如果沒有鏡頭與剪輯，劇本要如何通過文字表現同樣的衝突與情緒？</li>
+              </ul>
+            </details>
+          </article>
+
+          <article class="activity-card">
+            <h2>4. 定格畫面與人物站位</h2>
+            <p>教師選取片段中的一個關鍵畫面，讓學生用身體擺出這個瞬間，或重新設計一個能表現人物關係的定格畫面。</p>
+            <details>
+              <summary>展開活動說明</summary>
+              <ul>
+                <li><strong>活動方式：</strong>學生需要決定每個角色站在哪裡，誰靠近誰，誰遠離誰，誰在中心，誰在邊緣，並說明理由。</li>
+                <li><strong>教學目的：</strong>幫助學生通過身體、空間與站位理解人物關係、權力位置與衝突狀態。</li>
+                <li><strong>文本連接：</strong>回到戲劇文本中的舞台調度，思考人物位置如何改變觀眾對場面關係的理解。</li>
+              </ul>
+            </details>
+          </article>
+
+          <article class="activity-card">
+            <h2>5. 燈光獨白與情境表演</h2>
+            <p>學生選擇一段人物獨白或重要對白，結合光影、聲音、站位與停頓，進行情境化表演。</p>
+            <details>
+              <summary>展開活動說明</summary>
+              <ul>
+                <li><strong>活動方式：</strong>可以使用手電筒或單一光源，配合簡單背景聲音、明確站位、停頓和語氣變化，呈現人物內心。</li>
+                <li><strong>教學目的：</strong>讓學生通過表演體驗人物情緒，理解獨白、沉默、燈光與聲音如何共同建立情境。</li>
+                <li><strong>文本連接：</strong>對應戲劇文本中的獨白、潛台詞、舞台燈光與表演提示，理解人物為什麼這樣說、這樣停頓、這樣站立。</li>
+              </ul>
+            </details>
+          </article>
+        </section>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  <div class="view" id="usePrinciplesView">
+    <header>
+      <div class="header-inner">
+        <button class="back-btn" id="backUsePrinciplesToClassicClips" data-label="返回上一頁" type="button">←</button>
+        <h1>使用原則</h1>
+      </div>
+    </header>
+    <main>
+      <div class="content-wrap">
+        <article class="content-card">
+          <p>本單元根據教師訪談中提到的教學經驗與實際顧慮，整理電影資源進入戲劇文本教學時需要注意的使用原則。這些原則強調，影視片段不應取代文本閱讀，而應作為進入文本、比較媒介與設計活動的支架。教師在選片與使用片段時，需要同時考慮單元目標、學生經驗、文化背景、觀看任務與文本回扣，讓電影資源真正服務於戲劇文本理解與課堂學習。</p>
+        </article>
+
+        <section class="principle-list" style="margin-top: 24px;">
+          <article class="principle-card">
+            <h2>1. 以文本為核心</h2>
+            <p>電影資源的作用不是取代文本閱讀，而是幫助學生更具體地進入文本。</p>
+            <details>
+              <summary>展開原則說明</summary>
+              <p class="principle-note">受訪教師提醒，影視資源是一把「雙刃劍」：它能幫助學生理解情節與人物，但也可能讓學生形成先入為主的印象，反而不願意細讀文字。因此，教師在使用片段後，應有意識地引導學生回到劇本中的對白、舞台提示、人物動作與場景說明，理解戲劇文本自身的表達方式。</p>
+            </details>
+          </article>
+
+          <article class="principle-card">
+            <h2>2. 先脈絡，後分析</h2>
+            <p>影片片段不宜一開始就進入技術分析，而應先幫助學生理解基本情節與人物關係。</p>
+            <details>
+              <summary>展開原則說明</summary>
+              <p class="principle-note">有教師提到，可以先讓學生掌握完整故事或片段背景，再根據教學重點拆分關鍵片段。這樣能避免學生只看到零散技巧，而忽略片段與整體文本之間的關係。當學生理解上下文之後，再進入鏡頭、構圖、音樂、節奏、畫面和表演等層面的分析，效果會更穩定。</p>
+            </details>
+          </article>
+
+          <article class="principle-card">
+            <h2>3. 服務單元目標</h2>
+            <p>片段是否“好看”不是唯一標準，更重要的是它是否能支持本課的學習目標。</p>
+            <details>
+              <summary>展開原則說明</summary>
+              <p class="principle-note">受訪教師在談到選片條件時，特別強調片段要與單元主題、核心概念和正在閱讀的文本相連。教師在選擇片段時，可以先思考：它能否幫助學生理解本單元的核心概念？能否支持學生完成後續分析、寫作或表演任務？如果片段只是有趣，但與學習目標關係不明確，使用時就容易失焦。</p>
+            </details>
+          </article>
+
+          <article class="principle-card">
+            <h2>4. 貼近學生經驗</h2>
+            <p>影視資源需要考慮學生的年齡、理解水平、審美經驗與文化背景。</p>
+            <details>
+              <summary>展開原則說明</summary>
+              <p class="principle-note">受訪教師提到，資源如果過於陳舊、文化距離太遠，學生可能較難進入情境。對低年級學生而言，片段應更清楚、更接近他們已有的知識經驗；對高年級學生，則可以逐步加入更複雜的文化背景、媒介比較與批判性討論。選片需要從學生能否理解、能否投入、能否討論出發。</p>
+            </details>
+          </article>
+
+          <article class="principle-card">
+            <h2>5. 配合明確任務</h2>
+            <p>每一次觀看都應該有清楚的任務，避免只停留在“看故事”。</p>
+            <details>
+              <summary>展開原則說明</summary>
+              <p class="principle-note">有教師明確提到，不能只是「放一個片子給學生看」，而是要配合具體 task。教師可以在播放前提供觀察問題，播放中提醒學生留意特定細節，播放後引導學生將觀察轉化為討論、寫作或表演。這些任務可以聚焦人物分析、音樂、色彩、鏡頭、空間安排，也可以連接比較閱讀和劇本改寫。</p>
+            </details>
+          </article>
+
+          <article class="principle-card">
+            <h2>6. 辨析文化與媒介差異</h2>
+            <p>使用影視片段時，需要適當補充文化背景，也要提醒學生區分電影與戲劇文本的表達方式。</p>
+            <details>
+              <summary>展開原則說明</summary>
+              <p class="principle-note">不同地區、不同文化語境中的影視資源可能帶有強烈地方背景；如果學生不了解相關語境，就容易停留在表層理解。同時，電影可以通過鏡頭、剪輯、聲音與色彩直接呈現氛圍；戲劇文本則更多依靠對白、舞台提示、人物動作與場景說明來組織表達。比較二者差異，反而能幫助學生更深入理解戲劇文本。</p>
+            </details>
+          </article>
+        </section>
+      </div>
+    </main>
+    <footer>© 2026 以影解戲</footer>
+  </div>
+
+  <script>
+    const introScreen = document.getElementById('introScreen');
+    const views = {
+      main: document.getElementById('mainView'),
+      theory: document.getElementById('theoryView'),
+      multimodal: document.getElementById('multimodalView'),
+      film: document.getElementById('filmLiteratureView'),
+      drama: document.getElementById('dramaTeachingView'),
+      textimage: document.getElementById('textImageView'),
+      imageLanguage: document.getElementById('imageLanguageView'),
+      composition: document.getElementById('compositionView'),
+      standingRelation: document.getElementById('standingRelationView'),
+      compositionFocus: document.getElementById('compositionFocusView'),
+      spaceLayers: document.getElementById('spaceLayersView'),
+      compositionTeaching: document.getElementById('compositionTeachingView'),
+      soundRhythm: document.getElementById('soundRhythmView'),
+      dialogueVoice: document.getElementById('dialogueVoiceView'),
+      ambientSound: document.getElementById('ambientSoundView'),
+      musicRhythm: document.getElementById('musicRhythmView'),
+      soundTeaching: document.getElementById('soundTeachingView'),
+      colorMood: document.getElementById('colorMoodView'),
+      toneMood: document.getElementById('toneMoodView'),
+      lightingMood: document.getElementById('lightingMoodView'),
+      colorContrast: document.getElementById('colorContrastView'),
+      classicClips: document.getElementById('classicClipsView'),
+      filmRecommendation: document.getElementById('filmRecommendationView'),
+      analysisExample: document.getElementById('analysisExampleView'),
+      activityDesign: document.getElementById('activityDesignView'),
+      usePrinciples: document.getElementById('usePrinciplesView'),
+      camera: document.getElementById('cameraView'),
+      cameraDistance: document.getElementById('cameraDistanceView'),
+      viewpoint: document.getElementById('viewpointView'),
+      emotionRelation: document.getElementById('emotionRelationView'),
+      cameraTeaching: document.getElementById('cameraTeachingView')
+    };
+
+    function hideAllViews() {
+      Object.values(views).forEach(v => {
+        if (!v) return;
+        v.classList.remove('is-visible');
+        v.style.display = 'none';
+      });
+    }
+    function showIntro() {
+      hideAllViews();
+      introScreen.style.display = 'flex';
+      requestAnimationFrame(() => introScreen.classList.remove('is-hidden'));
+    }
+    function showView(name) {
+      hideAllViews();
+      introScreen.classList.add('is-hidden');
+      setTimeout(() => { introScreen.style.display = 'none'; }, 300);
+      const v = views[name];
+      if (!v) return;
+      v.style.display = 'block';
+      requestAnimationFrame(() => v.classList.add('is-visible'));
+    }
+    function bind(id, fn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        fn();
+      });
+    }
+
+    bind('enterBtn', () => showView('main'));
+    bind('backToCover', () => showIntro());
+
+    bind('openTheoryView', () => showView('theory'));
+    bind('backTheoryToMain', () => showView('main'));
+    bind('openMultimodalView', () => showView('multimodal'));
+    bind('backMultimodalToTheory', () => showView('theory'));
+    bind('openFilmLiteratureView', () => showView('film'));
+    bind('backFilmLiteratureToTheory', () => showView('theory'));
+    bind('openDramaTeachingView', () => showView('drama'));
+    bind('backDramaTeachingToTheory', () => showView('theory'));
+    bind('openTextImageView', () => showView('textimage'));
+    bind('backTextImageToTheory', () => showView('theory'));
+
+    bind('openImageLanguage', () => showView('imageLanguage'));
+    bind('backToMain', () => showView('main'));
+
+    bind('openCompositionView', () => showView('composition'));
+    bind('backCompositionToImageLanguage', () => showView('imageLanguage'));
+    bind('openStandingRelationView', () => showView('standingRelation'));
+    bind('backStandingRelationToComposition', () => showView('composition'));
+    bind('openCompositionFocusView', () => showView('compositionFocus'));
+    bind('backCompositionFocusToComposition', () => showView('composition'));
+    bind('openSpaceLayersView', () => showView('spaceLayers'));
+    bind('backSpaceLayersToComposition', () => showView('composition'));
+    bind('openCompositionTeachingView', () => showView('compositionTeaching'));
+    bind('backCompositionTeachingToComposition', () => showView('composition'));
+
+    bind('openSoundRhythmView', () => showView('soundRhythm'));
+    bind('backSoundRhythmToImageLanguage', () => showView('imageLanguage'));
+    bind('openDialogueVoiceView', () => showView('dialogueVoice'));
+    bind('backDialogueVoiceToSoundRhythm', () => showView('soundRhythm'));
+    bind('openAmbientSoundView', () => showView('ambientSound'));
+    bind('backAmbientSoundToSoundRhythm', () => showView('soundRhythm'));
+    bind('openMusicRhythmView', () => showView('musicRhythm'));
+    bind('backMusicRhythmToSoundRhythm', () => showView('soundRhythm'));
+    bind('openSoundTeachingView', () => showView('soundTeaching'));
+    bind('backSoundTeachingToSoundRhythm', () => showView('soundRhythm'));
+
+    bind('openColorMoodView', () => showView('colorMood'));
+    bind('backColorMoodToImageLanguage', () => showView('imageLanguage'));
+    bind('openToneMoodView', () => showView('toneMood'));
+    bind('backToneMoodToColorMood', () => showView('colorMood'));
+    bind('openLightingMoodView', () => showView('lightingMood'));
+    bind('backLightingMoodToColorMood', () => showView('colorMood'));
+    bind('openColorContrastView', () => showView('colorContrast'));
+    bind('backColorContrastToColorMood', () => showView('colorMood'));
+
+    bind('openClassicClipsView', () => showView('classicClips'));
+    bind('backClassicClipsToMain', () => showView('main'));
+    bind('openFilmRecommendationView', () => showView('filmRecommendation'));
+    bind('backFilmRecommendationToClassicClips', () => showView('classicClips'));
+    bind('openAnalysisExampleView', () => showView('analysisExample'));
+    bind('backAnalysisExampleToClassicClips', () => showView('classicClips'));
+    bind('openActivityDesignView', () => showView('activityDesign'));
+    bind('backActivityDesignToClassicClips', () => showView('classicClips'));
+    bind('openUsePrinciplesView', () => showView('usePrinciples'));
+    bind('backUsePrinciplesToClassicClips', () => showView('classicClips'));
+
+    bind('openCameraView', () => showView('camera'));
+    bind('backCameraToImageLanguage', () => showView('imageLanguage'));
+    bind('openCameraDistanceView', () => showView('cameraDistance'));
+    bind('backCameraDistanceToCamera', () => showView('camera'));
+    bind('openViewpointView', () => showView('viewpoint'));
+    bind('backViewpointToCamera', () => showView('camera'));
+    bind('openEmotionRelationView', () => showView('emotionRelation'));
+    bind('backEmotionRelationToCamera', () => showView('camera'));
+    bind('openCameraTeachingView', () => showView('cameraTeaching'));
+    bind('backCameraTeachingToCamera', () => showView('camera'));
+  </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body>
+</html>
